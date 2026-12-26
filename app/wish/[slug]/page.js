@@ -1138,3 +1138,4 @@ export default function WishViewerPage() {
     </Suspense>
   );
 }
+
