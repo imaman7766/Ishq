@@ -179,8 +179,8 @@ export const GIFT_TEMPLATES: GiftTemplate[] = [
     },
     defaultConfig: {
       welcomeTitle: "Happy Birthday, My Love",
-      partnerName: "Zoya",
-      senderName: "Aman",
+      partnerName: "Mahi",
+      senderName: "Prince",
       balloonWords: ["You", "are", "my", "Sunshine"],
       reasons: [
         {
@@ -204,12 +204,12 @@ export const GIFT_TEMPLATES: GiftTemplate[] = [
           text: "Every candid laugh and late-night conversation stays with me.",
         },
       ],
-      letterSalutation: "Dearest Zoya,",
+      letterSalutation: "Dearest Mahi,",
       letterParagraphs: [
         "From the moment you came into my life, every ordinary week started feeling a little brighter.",
         "Thank you for being yourself, for keeping our inside jokes alive, and for turning small moments into memories worth keeping.",
       ],
-      letterSignature: "Forever yours, Aman",
+      letterSignature: "Forever yours, Prince",
       finalHeading: "Make a wish & keep smiling",
       finalMessage:
         "Wishing you calm mornings, loud laughter, and everything you quietly hope for.",
