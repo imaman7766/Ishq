@@ -21,8 +21,8 @@ export function LiveSandbox({ onUseTemplate }: LiveSandboxProps) {
   const [selectedId, setSelectedId] = useState(sandboxTemplates[0].id);
   const template = sandboxTemplates.find((t) => t.id === selectedId) ?? sandboxTemplates[0];
 
-  const [partnerName, setPartnerName] = useState('Zoya');
-  const [senderName, setSenderName] = useState('Aman');
+  const [partnerName, setPartnerName] = useState('Mahi');
+  const [senderName, setSenderName] = useState('Prince');
   const [note, setNote] = useState(
     'Thank you for turning ordinary days into my favorite memories. Here is a quiet little corner built just for you.',
   );

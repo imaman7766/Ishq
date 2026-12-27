@@ -189,7 +189,7 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
                       autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Aman Kumar"
+                      placeholder="Prince"
                       className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
                     />
                   </div>
