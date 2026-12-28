@@ -191,7 +191,7 @@ export function LivePreviewModal({
                 >
                   <span className="font-mono truncate max-w-[150px]">
                     {template.livePreviewUrl && previewMode === 'live'
-                      ? 'birthday-rho-seven-74'
+                      ? 'live-preview'
                       : slugLabel
                         ? `ishq/${slugLabel}`
                         : `ishq/${template.slug.slice(0, 12)}`}

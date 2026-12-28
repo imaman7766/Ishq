@@ -1,0 +1,52 @@
+import { GiftTemplate } from '../types';
+
+export const sorryPeaceLetter: GiftTemplate = {
+  id: 'sorry-peace-letter',
+  slug: 'sorry-peace-letter',
+  title: 'Quiet Apology & Peace Note',
+  category: 'Love & Proposal',
+  status: 'coming_soon',
+  priceUSD: 6,
+  stagesCount: 5,
+  deliveryLabel: 'In development',
+  summary:
+    'Upcoming calm minimalist page designed to say a sincere sorry, acknowledge what matters, and open space for a warm conversation.',
+  includes: [
+    'Uncluttered letter-first pacing',
+    'Honest promise cards',
+    'Gentle audio option',
+    'Private shareable link',
+  ],
+  imageUrl: null,
+  imageAlt: 'Preview blueprint card for upcoming quiet apology and peace note template',
+  theme: {
+    canvas: '#F9F7F4',
+    surface: '#EDE8E1',
+    ink: '#221E1B',
+    muted: '#665E57',
+    accent: '#7A5442',
+    accentText: '#FFFFFF',
+    border: '#DCD4C9',
+    envelope: '#E6DDD1',
+    balloonColors: ['#7A5442', '#9E745F', '#C19A86', '#5E3F31'],
+  },
+  defaultConfig: {
+    welcomeTitle: 'I Wanted to Say Sorry Properly',
+    partnerName: 'Nadia',
+    senderName: 'Bilal',
+    balloonWords: ['I', 'am', 'truly', 'sorry'],
+    reasons: [
+      { tab: 'Own It', title: 'My Mistake', text: 'I should have paused and listened better.' },
+      { tab: 'Value', title: 'You Matter', text: 'Your calm means more to me than being right.' },
+      { tab: 'Change', title: 'Doing Better', text: 'I will handle moments like this with patience.' },
+      { tab: 'Talk', title: 'When Ready', text: 'Whenever you feel ready, I am here to listen.' },
+    ],
+    letterSalutation: 'Dear Nadia,',
+    letterParagraphs: ['I am genuinely sorry for how I reacted. You deserved kindness and patience.'],
+    letterSignature: 'Sincerely, Bilal',
+    finalHeading: 'Ready to listen whenever you are',
+    finalMessage: 'Thank you for reading this.',
+  },
+  defaultMusicTrack: 'music-box',
+  defaultPhotos: [],
+};

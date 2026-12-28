@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-
+import {VelvetBirthdayTemplate} from "../../../components/wish-templates/velvet-birthday/VelvetBirthdayTemplate";
 const BALLOON_COLORS = [
   "#fb7185",
   "#f472b6",
@@ -279,6 +279,9 @@ function WishViewerContent() {
         </a>
       </main>
     );
+  }
+  if (wish.templateSlug === "velvet-midnight-birthday" && wish.customData) {
+    return <VelvetBirthdayTemplate initialConfig={wish.customData} />;
   }
 
   const cfg = wish.config || {};

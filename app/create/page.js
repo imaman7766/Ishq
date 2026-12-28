@@ -1,6 +1,7 @@
 "use client";
-
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { VelvetBirthdayCreator } from "../../components/wish-templates/velvet-birthday/VelvetBirthdayCreator";
+import { Suspense, useState } from "react";
 
 const MAX_AUDIO_MB = 10;
 
@@ -47,7 +48,7 @@ const PREVIEW_STEPS = [
   { id: "final", label: "6. Final" },
 ];
 
-export default function CreateWishPage() {
+function CreateWishPageContent() {
   const [occasion, setOccasion] = useState("birthday");
   const [partnerName, setPartnerName] = useState("");
   const [senderName, setSenderName] = useState("");
@@ -918,5 +919,29 @@ export default function CreateWishPage() {
         )}
       </div>
     </main>
+  );
+}
+function CreateWishRouter() {
+  const searchParams = useSearchParams();
+  const templateSlug = searchParams.get("template");
+
+  if (templateSlug === "velvet-midnight-birthday") {
+    return <VelvetBirthdayCreator />;
+  }
+
+  return <CreateWishPageContent />;
+}
+
+export default function CreateWishPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-neutral-950 text-neutral-300 flex items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
+      <CreateWishRouter />
+    </Suspense>
   );
 }

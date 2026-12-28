@@ -21,7 +21,10 @@ const PhotoSchema = new mongoose.Schema(
 const WishSchema = new mongoose.Schema(
   {
     slug: { type: String, required: true, unique: true, index: true },
+    templateSlug: { type: String, default: "signature-birthday-wish", index: true },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     occasion: { type: String, default: "birthday" },
+    customData: { type: mongoose.Schema.Types.Mixed, default: null },
     config: {
       welcomeTitle: { type: String, required: true },
       partnerName: { type: String, required: true },

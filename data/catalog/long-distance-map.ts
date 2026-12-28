@@ -1,0 +1,52 @@
+import { GiftTemplate } from '../types';
+
+export const longDistanceMap: GiftTemplate = {
+  id: 'long-distance-map',
+  slug: 'long-distance-map',
+  title: 'Long-Distance City Story',
+  category: 'Anniversary',
+  status: 'coming_soon',
+  priceUSD: 10,
+  stagesCount: 6,
+  deliveryLabel: 'In development',
+  summary:
+    'Upcoming template connecting two cities with a timezone clock, postcard timeline, and countdown to your next reunion.',
+  includes: [
+    'Dual-city live clock screen',
+    'Reunion countdown card',
+    'Postcard photo story',
+    'Early access waitlist',
+  ],
+  imageUrl: null,
+  imageAlt: 'Preview blueprint card for upcoming long distance city story template',
+  theme: {
+    canvas: '#F4F6F8',
+    surface: '#E6ECEF',
+    ink: '#1A242B',
+    muted: '#536470',
+    accent: '#2D5F73',
+    accentText: '#FFFFFF',
+    border: '#D0DBE1',
+    envelope: '#DFE7EC',
+    balloonColors: ['#2D5F73', '#498299', '#7FA5B4', '#1E4352'],
+  },
+  defaultConfig: {
+    welcomeTitle: 'Miles Apart, Close at Heart',
+    partnerName: 'Aisha',
+    senderName: 'Zain',
+    balloonWords: ['Counting', 'days', 'until', 'home'],
+    reasons: [
+      { tab: 'Calls', title: 'Late Calls', text: 'Hearing your day before falling asleep.' },
+      { tab: 'Time', title: 'Two Clocks', text: 'Always checking your time first.' },
+      { tab: 'Plans', title: 'Next Trip', text: 'Every flight feels closer.' },
+      { tab: 'Soon', title: 'No Goodbyes', text: 'One day in the same city.' },
+    ],
+    letterSalutation: 'Across the miles,',
+    letterParagraphs: ['Even when our clocks disagree, you are still the best part of my day.'],
+    letterSignature: 'Always yours, Zain',
+    finalHeading: 'See you soon',
+    finalMessage: 'Counting every sunset until we meet.',
+  },
+  defaultMusicTrack: 'starlight-chime',
+  defaultPhotos: [],
+};

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { getSession } from "../../../lib/auth";
 import { connectDB } from "../../../lib/mongodb";
 import Wish from "../../../models/Wish";
 
 function makeSlug(partnerName = "love") {
   const clean =
-    partnerName
+    String(partnerName)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
@@ -13,17 +14,36 @@ function makeSlug(partnerName = "love") {
   return `${clean}-${rand}`;
 }
 
+function safeString(value, fallback = "", maxLen = 5000) {
+  return typeof value === "string" ? value.trim().slice(0, maxLen) : fallback;
+}
+
 export async function POST(req) {
   try {
     await connectDB();
+    const session = await getSession().catch(() => null);
     const body = await req.json();
 
-    const partnerName = body?.config?.partnerName?.trim();
-    const welcomeTitle = body?.config?.welcomeTitle?.trim();
+    const templateSlug = safeString(body?.templateSlug, "signature-birthday-wish", 80);
+    const rawCustom =
+      body?.customData && typeof body.customData === "object" && !Array.isArray(body.customData)
+        ? body.customData
+        : null;
+
+    const partnerName = safeString(
+      body?.config?.partnerName ?? rawCustom?.recipientName,
+      "",
+      80
+    );
+    const welcomeTitle = safeString(
+      body?.config?.welcomeTitle ?? rawCustom?.headline,
+      partnerName ? `Happy Birthday, ${partnerName}` : "",
+      160
+    );
 
     if (!partnerName || !welcomeTitle) {
       return NextResponse.json(
-        { error: "Partner name and welcome title are required." },
+        { error: "Recipient name and title are required." },
         { status: 400 }
       );
     }
@@ -35,43 +55,46 @@ export async function POST(req) {
 
     const wish = await Wish.create({
       slug,
-      occasion: body.occasion || "birthday",
+      templateSlug,
+      ownerId: session?.userId || null,
+      occasion: safeString(body?.occasion, "birthday", 40),
+      customData: rawCustom,
       config: {
         welcomeTitle,
         partnerName,
-        senderName: body?.config?.senderName?.trim() || "Me",
+        senderName: safeString(body?.config?.senderName ?? rawCustom?.senderName, "Me", 80),
         balloonWords:
-          Array.isArray(body?.config?.balloonWords) &&
-          body.config.balloonWords.length === 4
-            ? body.config.balloonWords
+          Array.isArray(body?.config?.balloonWords) && body.config.balloonWords.length === 4
+            ? body.config.balloonWords.map((w) => safeString(w, "", 40))
             : ["You", "are", "my", "Sunshine"],
         reasons: Array.isArray(body?.config?.reasons) ? body.config.reasons : [],
-        letterSalutation:
-          body?.config?.letterSalutation?.trim() || "Dearest My Love,",
+        letterSalutation: safeString(
+          body?.config?.letterSalutation ?? rawCustom?.letterSalutation,
+          "Dearest My Love,",
+          120
+        ),
         letterParagraphs: Array.isArray(body?.config?.letterParagraphs)
-          ? body.config.letterParagraphs
+          ? body.config.letterParagraphs.map((p) => safeString(p, "", 2000))
           : [],
-        letterSignature:
-          body?.config?.letterSignature?.trim() || "Forever yours, Me ❤️",
-        finalHeading:
-          body?.config?.finalHeading?.trim() || "I Love You Forever & Always ❤️",
-        finalMessage: body?.config?.finalMessage?.trim() || "",
+        letterSignature: safeString(
+          body?.config?.letterSignature ?? rawCustom?.letterSignOff,
+          "Forever yours",
+          120
+        ),
+        finalHeading: safeString(body?.config?.finalHeading, "Happy Birthday", 160),
+        finalMessage: safeString(body?.config?.finalMessage, "", 600),
       },
-      musicUrl: body.musicUrl?.trim() || "",
-      musicVolume:
-        typeof body.musicVolume === "number" ? body.musicVolume : 0.45,
-      photos: Array.isArray(body.photos) ? body.photos : [],
+      musicUrl: safeString(body?.musicUrl, "", 500),
+      musicVolume: typeof body?.musicVolume === "number" ? body.musicVolume : 0.45,
+      photos: Array.isArray(body?.photos) ? body.photos : [],
     });
 
     return NextResponse.json(
-      { ok: true, slug: wish.slug, url: `/wish/${wish.slug}` },
+      { ok: true, slug: wish.slug, templateSlug: wish.templateSlug, url: `/wish/${wish.slug}` },
       { status: 201 }
     );
   } catch (err) {
     console.error("POST /api/wishes error:", err);
-    return NextResponse.json(
-      { error: "Failed to save wish." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to save wish." }, { status: 500 });
   }
 }
