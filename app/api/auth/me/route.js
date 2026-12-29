@@ -7,19 +7,26 @@ export async function GET() {
   try {
     const session = await getSession();
     if (!session?.userId) {
-      return NextResponse.json({ user: null });
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     await connectDB();
-    const user = await User.findById(session.userId).select('name email').lean();
+    const user = await User.findById(session.userId).select('+passwordHash').lean();
     if (!user) {
-      return NextResponse.json({ user: null });
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     return NextResponse.json({
-      user: { id: user._id.toString(), name: user.name, email: user.email },
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar || '',
+        hasPassword: Boolean(user.passwordHash),
+      },
     });
-  } catch {
-    return NextResponse.json({ user: null });
+  } catch (err) {
+    console.error('GET /api/auth/me error:', err);
+    return NextResponse.json({ user: null }, { status: 200 });
   }
 }

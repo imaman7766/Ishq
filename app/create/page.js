@@ -1,7 +1,7 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { VelvetBirthdayCreator } from "../../components/wish-templates/velvet-birthday/VelvetBirthdayCreator";
-import { Suspense, useState } from "react";
 
 const MAX_AUDIO_MB = 10;
 
@@ -922,8 +922,43 @@ function CreateWishPageContent() {
   );
 }
 function CreateWishRouter() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const templateSlug = searchParams.get("template");
+  const [authState, setAuthState] = useState("checking"); // "checking" | "ok"
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          setAuthState("ok");
+        } else {
+          const target = templateSlug
+            ? `/create?template=${encodeURIComponent(templateSlug)}`
+            : "/create";
+          router.replace(`/login?next=${encodeURIComponent(target)}`);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        router.replace("/login?next=/create");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router, templateSlug]);
+
+  if (authState !== "ok") {
+    return (
+      <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-muted)] flex items-center justify-center text-sm">
+        Checking your account...
+      </div>
+    );
+  }
 
   if (templateSlug === "velvet-midnight-birthday") {
     return <VelvetBirthdayCreator />;

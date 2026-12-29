@@ -1,14 +1,18 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { Header } from '../../components/Header';
 import { LoginPage } from '../../components/LoginPage';
 import { AppPage } from '../../types/store';
 
-export default function LoginRoute() {
+function LoginRouteContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [toast, setToast] = useState<string | null>(null);
+
+  const rawNext = searchParams.get('next') || '/';
+  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
 
   useEffect(() => {
     if (!toast) return;
@@ -37,7 +41,7 @@ export default function LoginRoute() {
           onSuccessToast={setToast}
           onAuthSuccess={() => {
             window.setTimeout(() => {
-              router.push('/');
+              router.push(safeNext);
               router.refresh();
             }, 350);
           }}
@@ -52,5 +56,13 @@ export default function LoginRoute() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LoginRoute() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--color-canvas)]" />}>
+      <LoginRouteContent />
+    </Suspense>
   );
 }

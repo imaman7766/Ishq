@@ -1,7 +1,32 @@
 'use client';
 
-import { ArrowLeft, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (options: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: {
+              theme?: 'outline' | 'filled_blue' | 'filled_black';
+              size?: 'large' | 'medium' | 'small';
+              text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+              shape?: 'rectangular' | 'pill';
+              width?: number;
+            }
+          ) => void;
+        };
+      };
+    };
+  }
+}
 
 export interface AuthUser {
   id: string;
@@ -15,23 +40,153 @@ interface LoginPageProps {
   onSuccessToast?: (message: string) => void;
 }
 
-type AuthMode = 'login' | 'signup';
-
 export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPageProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  const [pendingGoogleUser, setPendingGoogleUser] = useState<AuthUser | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+  const handleGoogleCredential = useCallback(
+    async (credential?: string) => {
+      if (!credential) {
+        setError('Google sign-in was cancelled. Please try again.');
+        return;
+      }
+
+      setError(null);
+      setStatusMessage(null);
+      setGoogleLoading(true);
+      try {
+        const res = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ credential }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data?.error || 'Google sign-in failed. Please try again.');
+          return;
+        }
+
+        const signedInUser = data.user as AuthUser;
+        if (data?.needsPassword) {
+          setPendingGoogleUser(signedInUser);
+          return;
+        }
+
+        const msg = `Welcome back, ${signedInUser.name.split(' ')[0]}!`;
+        setStatusMessage(msg);
+        onSuccessToast?.(msg);
+        onAuthSuccess?.(signedInUser, 'login');
+      } catch {
+        setError('Could not reach the server. Please try again.');
+      } finally {
+        setGoogleLoading(false);
+      }
+    },
+    [onAuthSuccess, onSuccessToast]
+  );
+
+  useEffect(() => {
+    if (pendingGoogleUser || !googleClientId || !googleButtonRef.current) return;
+
+    const renderGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleButtonRef.current) return;
+      googleButtonRef.current.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (response) => {
+          void handleGoogleCredential(response.credential);
+        },
+      });
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'rectangular',
+        width: Math.min(380, googleButtonRef.current.clientWidth || 320),
+      });
+    };
+
+    const existingScript = document.getElementById('google-gsi-client');
+    if (existingScript) {
+      if (window.google?.accounts?.id) {
+        renderGoogleButton();
+      } else {
+        existingScript.addEventListener('load', renderGoogleButton, { once: true });
+      }
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.id = 'google-gsi-client';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = renderGoogleButton;
+    document.head.appendChild(script);
+  }, [googleClientId, handleGoogleCredential, pendingGoogleUser]);
+
+  const handleSetPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pendingGoogleUser) return;
+
     setError(null);
-    setStatusMessage(null);
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const res = await fetch('/api/auth/set-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ password: newPassword, confirmPassword }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || 'Could not save password.');
+        return;
+      }
+
+      const msg = `Password saved! Welcome, ${pendingGoogleUser.name.split(' ')[0]}.`;
+      onSuccessToast?.(msg);
+      onAuthSuccess?.(pendingGoogleUser, 'signup');
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleSkipPassword = () => {
+    if (!pendingGoogleUser) return;
+    const msg = `Welcome, ${pendingGoogleUser.name.split(' ')[0]}!`;
+    onSuccessToast?.(msg);
+    onAuthSuccess?.(pendingGoogleUser, 'signup');
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -40,10 +195,6 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
     setStatusMessage(null);
 
     const trimmedEmail = email.trim();
-    if (mode === 'signup' && name.trim().length < 2) {
-      setError('Please enter your full name.');
-      return;
-    }
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError('Please enter a valid email address.');
       return;
@@ -55,33 +206,24 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
 
     setSubmitting(true);
     try {
-      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/signup';
-      const payload =
-        mode === 'login'
-          ? { email: trimmedEmail, password, rememberMe }
-          : { name: name.trim(), email: trimmedEmail, password };
-
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: trimmedEmail, password, rememberMe }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || 'Something went wrong. Please try again.');
+        setError(data?.error || 'Invalid email or password.');
         return;
       }
 
       const signedInUser = data.user as AuthUser;
-      const msg =
-        mode === 'login'
-          ? `Welcome back, ${signedInUser.name.split(' ')[0]}.`
-          : `Account created. Welcome, ${signedInUser.name.split(' ')[0]}!`;
+      const msg = `Welcome back, ${signedInUser.name.split(' ')[0]}.`;
       setStatusMessage(msg);
       onSuccessToast?.(msg);
-      onAuthSuccess?.(signedInUser, mode);
+      onAuthSuccess?.(signedInUser, 'login');
     } catch {
       setError('Could not reach the server. Please check your connection and try again.');
     } finally {
@@ -126,127 +268,176 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
             Back to Home
           </button>
 
-          <div className="mt-7 max-w-md">
-            <p className="text-sm font-medium text-[var(--color-accent)]">
-              {mode === 'login' ? 'Welcome back' : 'Start with Ishq'}
-            </p>
-            <h1 className="font-display mt-2 text-3xl font-medium tracking-tight text-[var(--color-ink)] sm:text-4xl">
-              {mode === 'login' ? 'Log in to your account' : 'Create your account'}
-            </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-muted)]">
-              {mode === 'login'
-                ? 'Access your saved wishes, drafts, and private sharing links.'
-                : 'Sign up to save templates and return to your digital wishes anytime.'}
-            </p>
+          {pendingGoogleUser ? (
+            <div className="mt-7 max-w-md">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                <CheckCircle2 className="h-4 w-4" />
+                Verified via Google · {pendingGoogleUser.email}
+              </div>
+              <h1 className="font-display mt-3 text-3xl font-medium tracking-tight text-[var(--color-ink)]">
+                Create a password
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
+                Optional: set a password so you can also log in directly with your email and password anytime.
+              </p>
 
-            <div
-              className="mt-7 grid grid-cols-2 rounded-lg bg-[var(--color-surface)] p-1"
-              role="tablist"
-              aria-label="Authentication mode"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'login'}
-                onClick={() => switchMode('login')}
-                className={`rounded-md py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-[var(--color-paper)] text-[var(--color-ink)] shadow-sm'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                }`}
-              >
-                Log in
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'signup'}
-                onClick={() => switchMode('signup')}
-                className={`rounded-md py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  mode === 'signup'
-                    ? 'bg-[var(--color-paper)] text-[var(--color-ink)] shadow-sm'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                }`}
-              >
-                Create account
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-              {mode === 'signup' && (
+              <form onSubmit={handleSetPassword} className="mt-6 space-y-4" noValidate>
                 <div>
                   <label
-                    htmlFor="auth-name"
+                    htmlFor="new-password"
                     className="block text-xs font-medium text-[var(--color-muted)]"
                   >
-                    Full name
+                    New password
                   </label>
                   <div className="relative mt-1.5">
-                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
                     <input
-                      id="auth-name"
-                      type="text"
-                      autoComplete="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Prince"
+                      id="new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="confirm-password"
+                    className="block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    Confirm password
+                  </label>
+                  <div className="relative mt-1.5">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+                    <input
+                      id="confirm-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter password"
                       className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
                     />
                   </div>
                 </div>
-              )}
 
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="block text-xs font-medium text-[var(--color-muted)]"
-                >
-                  Email address
-                </label>
-                <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-xs font-medium text-[var(--color-muted)]"
-                >
-                  Password
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-md border border-[var(--color-accent)]/30 bg-[var(--color-blush)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-accent)]"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="w-full rounded-md bg-[var(--color-accent)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-60 cursor-pointer"
+                >
+                  {savingPassword ? 'Saving password...' : 'Save Password & Continue'}
+                </button>
+              </form>
+
+              <button
+                type="button"
+                onClick={handleSkipPassword}
+                className="mt-4 w-full rounded-md border border-[var(--color-line)] px-5 py-2.5 text-sm font-medium text-[var(--color-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-ink)] cursor-pointer"
+              >
+                Skip for now
+              </button>
+            </div>
+          ) : (
+            <div className="mt-7 max-w-md">
+              <p className="text-sm font-medium text-[var(--color-accent)]">Welcome to Ishq</p>
+              <h1 className="font-display mt-2 text-3xl font-medium tracking-tight text-[var(--color-ink)] sm:text-4xl">
+                Log in to continue
+              </h1>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-muted)]">
+                New here? Continue with Google to create a verified account in one click.
+              </p>
+
+              <div className="mt-6 space-y-2">
+                {googleClientId ? (
+                  <div ref={googleButtonRef} className="flex min-h-[44px] w-full justify-start" />
+                ) : (
+                  <p className="rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs text-[var(--color-muted)]">
+                    Add NEXT_PUBLIC_GOOGLE_CLIENT_ID in .env.local to enable Google sign-in.
+                  </p>
+                )}
+                {googleLoading && (
+                  <p className="text-xs text-[var(--color-muted)]">Signing in with Google...</p>
+                )}
               </div>
 
-              {mode === 'login' && (
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-[var(--color-line)]" />
+                <span className="text-xs text-[var(--color-muted)]">or log in with password</span>
+                <div className="h-px flex-1 bg-[var(--color-line)]" />
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <div>
+                  <label
+                    htmlFor="auth-email"
+                    className="block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    Email address
+                  </label>
+                  <div className="relative mt-1.5">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+                    <input
+                      id="auth-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-3.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    Password
+                  </label>
+                  <div className="relative mt-1.5">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted)]" />
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] py-2.5 pl-9 pr-10 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:bg-[var(--color-paper)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between gap-3 pt-0.5 text-xs">
                   <label className="inline-flex items-center gap-2 text-[var(--color-muted)] cursor-pointer">
                     <input
@@ -257,60 +448,37 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
                     />
                     Remember me
                   </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStatusMessage('Password reset email can be added when SMTP is configured.')
-                    }
-                    className="font-medium text-[var(--color-accent)] hover:underline underline-offset-4 cursor-pointer"
-                  >
-                    Forgot password?
-                  </button>
+                  <span className="text-[var(--color-muted)]">No password? Use Google</span>
                 </div>
-              )}
 
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-md border border-[var(--color-accent)]/30 bg-[var(--color-blush)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-accent)]"
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-md border border-[var(--color-accent)]/30 bg-[var(--color-blush)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-accent)]"
+                  >
+                    {error}
+                  </p>
+                )}
+
+                {statusMessage && (
+                  <p
+                    role="status"
+                    className="rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-ink)]"
+                  >
+                    {statusMessage}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting || googleLoading}
+                  className="w-full rounded-md bg-[var(--color-accent)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-60 cursor-pointer"
                 >
-                  {error}
-                </p>
-              )}
-
-              {statusMessage && (
-                <p
-                  role="status"
-                  className="rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-ink)]"
-                >
-                  {statusMessage}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-md bg-[var(--color-accent)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-60 cursor-pointer"
-              >
-                {submitting
-                  ? 'Please wait...'
-                  : mode === 'login'
-                    ? 'Log in'
-                    : 'Create account'}
-              </button>
-            </form>
-
-            <p className="mt-6 text-center text-xs text-[var(--color-muted)]">
-              {mode === 'login' ? 'New to Ishq? ' : 'Already have an account? '}
-              <button
-                type="button"
-                onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
-                className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-accent)] cursor-pointer"
-              >
-                {mode === 'login' ? 'Create an account' : 'Log in instead'}
-              </button>
-            </p>
-          </div>
+                  {submitting ? 'Please wait...' : 'Log in'}
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       </div>
     </section>

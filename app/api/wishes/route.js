@@ -22,6 +22,12 @@ export async function POST(req) {
   try {
     await connectDB();
     const session = await getSession().catch(() => null);
+    if (!session?.userId) {
+  return NextResponse.json(
+    { ok: false, error: 'Please log in to create a wish.' },
+    { status: 401 }
+  );
+}
     const body = await req.json();
 
     const templateSlug = safeString(body?.templateSlug, "signature-birthday-wish", 80);

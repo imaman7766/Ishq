@@ -1,7 +1,8 @@
 'use client';
 
-import { LogIn, LogOut, Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, FolderHeart, KeyRound, LogIn, LogOut, Menu, Plus, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { AppPage } from '../types/store';
 
 interface HeaderUser {
@@ -17,9 +18,12 @@ interface HeaderProps {
 }
 
 export function Header({ currentPage, onNavigate }: HeaderProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [user, setUser] = useState<HeaderUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -36,8 +40,26 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
     };
   }, [currentPage]);
 
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
   const handleLink = (page: AppPage, sectionId?: string) => {
     setMenuOpen(false);
+    setProfileOpen(false);
     onNavigate(page, sectionId);
   };
 
@@ -46,6 +68,7 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
       setUser(null);
+      setProfileOpen(false);
       setMenuOpen(false);
       onNavigate('home');
     } finally {
@@ -93,19 +116,84 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
 
         <div className="flex items-center gap-3 shrink-0">
           {user ? (
-            <div className="flex items-center gap-2.5">
-              <span className="hidden text-sm font-medium text-[var(--color-ink)] sm:inline whitespace-nowrap">
-                Hi, {firstName}
-              </span>
+            <div ref={dropdownRef} className="relative">
               <button
                 type="button"
-                disabled={loggingOut}
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors duration-150 hover:bg-[var(--color-surface)] disabled:opacity-60 cursor-pointer"
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-surface)] cursor-pointer"
               >
-                <LogOut className="h-4 w-4" />
-                {loggingOut ? '...' : 'Log out'}
+                <span>{firstName}</span>
+                <ChevronDown
+                  className={`h-4 w-4 text-[var(--color-muted)] transition-transform ${
+                    profileOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-paper)] shadow-lg z-50"
+                >
+                  <div className="border-b border-[var(--color-line)] px-4 py-3">
+                    <p className="truncate text-sm font-semibold text-[var(--color-ink)]">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-[var(--color-muted)]">{user.email}</p>
+                  </div>
+
+                  <div className="py-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        router.push('/dashboard');
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
+                    >
+                      <FolderHeart className="h-4 w-4 text-[var(--color-accent)]" />
+                      My Wishes
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        router.push('/settings');
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
+                    >
+                      <KeyRound className="h-4 w-4 text-[var(--color-muted)]" />
+                      Password &amp; Security
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleLink('templates')}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[var(--color-ink)] hover:bg-[var(--color-surface)] cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4 text-[var(--color-muted)]" />
+                      Create New Wish
+                    </button>
+                  </div>
+
+                  <div className="border-t border-[var(--color-line)] py-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={loggingOut}
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[var(--color-accent)] hover:bg-[var(--color-blush)]/60 disabled:opacity-60 cursor-pointer"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {loggingOut ? 'Logging out...' : 'Log out'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <button
@@ -141,9 +229,40 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
         >
           <div className="flex flex-col gap-3">
             {user && (
-              <p className="border-b border-[var(--color-line)] pb-2 text-xs text-[var(--color-muted)]">
-                Signed in as {user.name}
-              </p>
+              <div className="border-b border-[var(--color-line)] pb-3">
+                <p className="text-xs font-medium text-[var(--color-ink)]">{user.name}</p>
+                <p className="text-[11px] text-[var(--color-muted)]">{user.email}</p>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      router.push('/dashboard');
+                    }}
+                    className="flex-1 rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] cursor-pointer"
+                  >
+                    My Wishes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      router.push('/settings');
+                    }}
+                    className="flex-1 rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] cursor-pointer"
+                  >
+                    Password
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={handleLogout}
+                    className="rounded-md bg-[var(--color-blush)] px-3 py-1.5 text-xs font-medium text-[var(--color-accent)] cursor-pointer"
+                  >
+                    Log out
+                  </button>
+                </div>
+              </div>
             )}
             {navItems.map((item) => (
               <button
