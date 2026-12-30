@@ -1,5 +1,4 @@
 'use client';
-
 import { Check, Copy, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -19,9 +18,9 @@ interface MyWishItem {
 
 const TEMPLATE_LABELS: Record<string, string> = {
   'velvet-midnight-birthday': 'Velvet Midnight Birthday',
+  'lantern-proposal': 'Under the Lanterns',
   'signature-birthday-wish': 'Signature Birthday Wish',
 };
-
 export default function DashboardPage() {
   const router = useRouter();
   const [wishes, setWishes] = useState<MyWishItem[]>([]);

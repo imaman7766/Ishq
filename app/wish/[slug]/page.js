@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import {VelvetBirthdayTemplate} from "../../../components/wish-templates/velvet-birthday/VelvetBirthdayTemplate";
+import { LanternProposalTemplate } from '../../../components/wish-templates/lantern-proposal/LanternProposalTemplate';
 const BALLOON_COLORS = [
   "#fb7185",
   "#f472b6",
@@ -283,6 +284,9 @@ function WishViewerContent() {
   if (wish.templateSlug === "velvet-midnight-birthday" && wish.customData) {
     return <VelvetBirthdayTemplate initialConfig={wish.customData} />;
   }
+  if (wish.templateSlug === 'lantern-proposal' && wish.customData) {
+  return <LanternProposalTemplate initialConfig={wish.customData} />;
+}
 
   const cfg = wish.config || {};
   const balloons =

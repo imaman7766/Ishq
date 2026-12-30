@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { VelvetBirthdayCreator } from "../../components/wish-templates/velvet-birthday/VelvetBirthdayCreator";
+import { LanternProposalCreator } from '../../components/wish-templates/lantern-proposal/LanternProposalCreator';
 
 const MAX_AUDIO_MB = 10;
 
@@ -962,6 +963,9 @@ function CreateWishRouter() {
 
   if (templateSlug === "velvet-midnight-birthday") {
     return <VelvetBirthdayCreator />;
+  }
+  if (templateSlug === "lantern-proposal") {
+    return <LanternProposalCreator />;
   }
 
   return <CreateWishPageContent />;

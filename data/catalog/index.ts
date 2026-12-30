@@ -1,6 +1,7 @@
 import { GiftTemplate } from '../types';
 import { bestFriendPolaroidReel } from './best-friend-polaroid-reel';
 import { crescentLanternEid } from './crescent-lantern-eid';
+import { lanternProposalTemplate } from './lantern-proposal';
 import { longDistanceMap } from './long-distance-map';
 import { midnightConfession } from './midnight-confession';
 import { rosewoodAnniversary } from './rosewood-anniversary';
@@ -12,6 +13,7 @@ import { winterCandleHoliday } from './winter-candle-holiday';
 export const GIFT_TEMPLATES: GiftTemplate[] = [
   signatureBirthdayWish,
   velvetMidnightBirthday,
+  lanternProposalTemplate,
   rosewoodAnniversary,
   midnightConfession,
   crescentLanternEid,
