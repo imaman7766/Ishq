@@ -22,6 +22,7 @@ const BG_HEARTS = Array.from({ length: 18 }, (_, i) => ({
   duration: `${9 + ((i * 3) % 10)}s`,
   delay: `${-((i * 2.3) % 15)}s`,
 }));
+/** @param {{ demoWish?: Record<string, any> | null }} props */
 export function SignatureBirthdayTemplate({ demoWish = null }) {
   const wish = demoWish;
   const loading = false;
