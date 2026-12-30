@@ -64,6 +64,7 @@ export function LanternProposalCreator() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           templateSlug: 'lantern-proposal',
+          occasion: 'proposal',
           title: `Under the Lanterns for ${form.recipientName.trim()}`,
           recipientName: form.recipientName.trim(),
           senderName: form.senderName.trim(),
@@ -73,8 +74,26 @@ export function LanternProposalCreator() {
             senderName: form.senderName.trim(),
             passcode: form.passcode.trim(),
           },
-          config: form,
-          photos: [],
+          config: {
+            welcomeTitle: form.questionTitle.trim() || 'Will you be mine?',
+            partnerName: form.recipientName.trim(),
+            senderName: form.senderName.trim(),
+            balloonWords: ['You', 'Me', 'Always', 'Forever'],
+            reasons: form.reasons.map((r) => ({
+              tab: r.label || 'Note',
+              title: `Reason ${r.label || ''}`.trim(),
+              text: r.reason.trim() || 'Because you mean everything to me.',
+            })),
+            letterSalutation: form.letterSalutation.trim(),
+            letterParagraphs: form.letterBody
+              .split(/\n\s*\n/)
+              .map((p) => p.trim())
+              .filter(Boolean),
+            letterSignature: `${form.letterSignOff.trim()} ${form.senderName.trim()}`.trim(),
+            finalHeading: form.yesHeadline.trim(),
+            finalMessage: form.yesMessage.trim(),
+          },
+        photos: [],
         }),
       });
 
