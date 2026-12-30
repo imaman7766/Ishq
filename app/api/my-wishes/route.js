@@ -34,3 +34,4 @@ export async function GET() {
     console.error('GET /api/my-wishes error:', err);
     return NextResponse.json({ error: '...' }, { status: 500 });
   }
+}
