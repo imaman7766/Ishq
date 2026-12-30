@@ -1,11 +1,10 @@
 'use client';
-
+import { useLiveCatalog } from '../hooks/useLiveCatalog';
 import { ArrowRight, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CURRENCIES,
   CurrencyCode,
-  GIFT_TEMPLATES,
   GiftTemplate,
   OCCASION_CATEGORIES,
   OccasionCategory,
@@ -24,7 +23,7 @@ interface TemplatesPageProps {
 }
 
 type StatusFilter = 'all' | 'live' | 'coming_soon';
-type SortMode = 'featured' | 'free-first' | 'price-asc';
+type SortMode = 'featured' | 'price-asc';
 
 export function TemplatesPage({
   currency,
@@ -40,46 +39,44 @@ export function TemplatesPage({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('featured');
   const [searchQuery, setSearchQuery] = useState('');
-
+  const { templates } = useLiveCatalog();
   useEffect(() => {
     setCategory(initialCategory);
   }, [initialCategory]);
 
-  const liveCount = useMemo(
-    () => GIFT_TEMPLATES.filter((t) => t.status === 'live').length,
-    [],
-  );
-  const upcomingCount = useMemo(
-    () => GIFT_TEMPLATES.filter((t) => t.status === 'coming_soon').length,
-    [],
-  );
+ const liveCount = useMemo(
+  () => templates.filter((t) => t.status === 'live').length,
+  [templates],
+);
+const upcomingCount = useMemo(
+  () => templates.filter((t) => t.status === 'coming_soon').length,
+  [templates],
+);
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = GIFT_TEMPLATES.filter((t) => {
-      const matchCat = category === 'All' || t.category === category;
-      const matchStatus = statusFilter === 'all' || t.status === statusFilter;
-      const matchSearch =
-        !q ||
-        t.title.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
-        t.summary.toLowerCase().includes(q);
-      return matchCat && matchStatus && matchSearch;
+const filtered = useMemo(() => {
+  const q = searchQuery.trim().toLowerCase();
+  const list = templates.filter((t) => {
+    const matchCat = category === 'All' || t.category === category;
+    const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+    const matchSearch =
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      t.category.toLowerCase().includes(q) ||
+      t.summary.toLowerCase().includes(q);
+    return matchCat && matchStatus && matchSearch;
+  });
+
+  const sorted = [...list];
+  if (sortMode === 'price-asc') {
+    sorted.sort((a, b) => a.priceINR - b.priceINR);
+  } else {
+    sorted.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
+      return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
     });
-
-    const sorted = [...list];
-    if (sortMode === 'free-first') {
-      sorted.sort((a, b) => (a.priceINR === 0 ? -1 : 1) - (b.priceINR === 0 ? -1 : 1));
-    } else if (sortMode === 'price-asc') {
-      sorted.sort((a, b) => a.priceINR - b.priceINR);
-    } else {
-      sorted.sort((a, b) => {
-        if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
-        return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
-      });
-    }
-    return sorted;
-  }, [category, statusFilter, sortMode, searchQuery]);
+  }
+  return sorted;
+}, [templates, category, statusFilter, sortMode, searchQuery]);
 
   const resetFilters = () => {
     setCategory('All');
@@ -201,7 +198,7 @@ export function TemplatesPage({
 
           <div className="flex items-center gap-3">
             <span className="tabular-nums text-xs text-[var(--color-muted)]">
-              Showing {filtered.length} of {GIFT_TEMPLATES.length}
+              Showing {filtered.length} of {templates.length}
             </span>
             <select
               aria-label="Sort templates"
@@ -210,7 +207,6 @@ export function TemplatesPage({
               className="rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
             >
               <option value="featured">Sort: Featured</option>
-/*              <option value="free-first">Sort: Free Starter First</option> */
               <option value="price-asc">Sort: Price Low to High</option>
             </select>
           </div>

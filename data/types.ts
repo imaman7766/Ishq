@@ -58,6 +58,7 @@ export interface GiftTemplate {
   category: Exclude<OccasionCategory, 'All'>;
   status: TemplateStatus;
   priceINR: number;
+  originalPriceINR?: number | null;
   stagesCount: number;
   deliveryLabel: string;
   isFeatured?: boolean;

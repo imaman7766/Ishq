@@ -1,5 +1,5 @@
 "use client";
-
+import { useLiveCatalog } from '../hooks/useLiveCatalog';
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -122,6 +122,7 @@ const STAGE_WALKTHROUGH = [
 ];
 
 export default function HomePage() {
+  const { templates } = useLiveCatalog();
   const router = useRouter();
   const [currency, setCurrency] = useState<CurrencyCode>("INR");
   const [heroIdx, setHeroIdx] = useState(1);
@@ -148,9 +149,9 @@ export default function HomePage() {
   };
 
   const featuredTemplates = useMemo(
-    () => GIFT_TEMPLATES.filter((t) => t.status === "live" && t.isFeatured).slice(0, 3),
-    [],
-  );
+  () => templates.filter((t) => t.status === "live" && t.isFeatured).slice(0, 3),
+  [templates],
+);
 
   const navigate = (targetPage: AppPage, sectionId?: string) => {
     if (targetPage === "templates") {
@@ -183,7 +184,7 @@ export default function HomePage() {
 
   const activeHero = HERO_SHOWCASE[heroIdx];
   const activeHeroTemplate =
-    GIFT_TEMPLATES.find((t) => t.id === activeHero.templateId) ?? GIFT_TEMPLATES[0];
+  templates.find((t) => t.id === activeHero.templateId) ?? templates[0];
 
   return (
     <div id="top" className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)]">
@@ -228,7 +229,7 @@ export default function HomePage() {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-muted)]">
-                <span>{GIFT_TEMPLATES.filter((t) => t.status === "live").length} live themes</span>
+                <span>{templates.filter((t) => t.status === "live").length} live themes</span>
                 <span aria-hidden="true">·</span>
                 <span>Essential Template </span>
                 <span aria-hidden="true">·</span>
@@ -334,7 +335,7 @@ export default function HomePage() {
                   onClick={() => goToTemplates("All")}
                   className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-sm font-medium text-[var(--color-accent)] hover:underline underline-offset-4 cursor-pointer"
                 >
-                  View all {GIFT_TEMPLATES.length} templates
+                  View all {templates.length} templates
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -449,7 +450,7 @@ export default function HomePage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setPreviewTemplate(GIFT_TEMPLATES[0])}
+                  onClick={() => setPreviewTemplate(templates[0])}
                   className="whitespace-nowrap shrink-0 text-xs font-medium text-[var(--color-accent)] hover:underline underline-offset-4 cursor-pointer"
                 >
                   Open preview →
@@ -536,7 +537,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() =>
                       tier.id === "starter"
-                        ? handleUseTemplate(GIFT_TEMPLATES[0])
+                        ? handleUseTemplate(templates[0])
                         : goToTemplates("All")
                     }
                     className={`mt-7 w-full rounded-md px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
@@ -610,7 +611,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <button
                 type="button"
-                onClick={() => handleUseTemplate(GIFT_TEMPLATES[0])}
+                onClick={() => handleUseTemplate(templates[0])}
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[var(--color-accent)] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] cursor-pointer"
               >
                 Create a Wish

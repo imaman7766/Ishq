@@ -149,9 +149,26 @@ export function TemplateCard({
         <div className="mt-auto pt-5">
           <div className="flex items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">
             <div>
-              <p className="tabular-nums text-[15px] font-semibold text-[var(--color-ink)]">
-                {formatPrice(template.priceINR, currency)}
-              </p>
+              <div className="flex flex-wrap items-baseline gap-1.5">
+                <p className="tabular-nums text-[15px] font-semibold text-[var(--color-ink)]">
+                  {formatPrice(template.priceINR, currency)}
+                </p>
+                {template.originalPriceINR && template.originalPriceINR > template.priceINR && (
+                  <>
+                    <span className="tabular-nums text-xs text-[var(--color-muted)] line-through">
+                      {formatPrice(template.originalPriceINR, currency)}
+                    </span>
+                    <span className="text-[11px] font-medium text-emerald-700">
+                      {Math.round(
+                        ((template.originalPriceINR - template.priceINR) /
+                          template.originalPriceINR) *
+                          100
+                      )}
+                      % off
+                    </span>
+                  </>
+                )}
+              </div>
               <p className="text-xs text-[var(--color-muted)]">
                 {isComingSoon ? 'Planned release' : 'Full theme'}
               </p>
