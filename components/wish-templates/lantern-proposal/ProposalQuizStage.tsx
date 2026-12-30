@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { ArrowRight, Star } from 'lucide-react';
@@ -68,7 +68,7 @@ export function ProposalQuizStage({
         ) : (
           <div className="animate-stage-in mt-7 flex flex-col items-center">
             <p className="font-editorial max-w-md rounded-2xl border border-[#f5c56b]/40 bg-[#0b1633]/72 px-6 py-4 text-xl sm:text-2xl italic text-[#ffd98e] shadow-[0_14px_40px_rgba(245,184,83,0.16)] backdrop-blur-md">
-              â€œ{current.reply}â€
+              “{current.reply}”
             </p>
 
             <button
@@ -85,5 +85,3 @@ export function ProposalQuizStage({
     </div>
   );
 }
-
-

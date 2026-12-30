@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRef, useState } from 'react';
 import { Heart } from 'lucide-react';
@@ -70,7 +70,7 @@ export function ProposalQuestionStage({
         </div>
 
         <p className="mt-7 text-xs tracking-[0.22em] text-[#ffd98e]">
-          Under a Thousand Lanterns Â· {config.recipientName}
+          Under a Thousand Lanterns · {config.recipientName}
         </p>
 
         <h2 className="font-editorial mt-2 text-[clamp(2.35rem,5.8vw,4.15rem)] font-medium italic leading-[1.06] text-[#fffaf0] drop-shadow-[0_4px_24px_rgba(245,184,83,0.22)]">
@@ -118,12 +118,10 @@ export function ProposalQuestionStage({
           <p className="animate-stage-in mt-4 text-xs text-[#ffd98e]/90">
             {noAttempts >= 4
               ? 'Even the lanterns know the answer is Yes.'
-              : 'Go onâ€¦ that No button is shy tonight.'}
+              : 'Go on… that No button is shy tonight.'}
           </p>
         )}
       </div>
     </div>
   );
 }
-
-

@@ -34,7 +34,7 @@ export function ProposalLockStage({
         onUnlock();
       }, 460);
     } else {
-      setError('Wrong secret code â€” try again or check the hint.');
+      setError('Wrong secret code \u2014 try again or check the hint.');
       setShakeKey((k) => k + 1);
     }
   };
@@ -61,7 +61,7 @@ export function ProposalLockStage({
         </div>
 
         <p className="text-xs tracking-[0.22em] text-[#ffd98e]/90">
-          Under the Lanterns Â· For {config.recipientName}
+          Under the Lanterns {'\u00B7'} For {config.recipientName}
         </p>
 
         <h1 className="font-editorial mt-3.5 text-[clamp(2.25rem,5.2vw,3.7rem)] font-medium leading-[1.08] text-[#fffaf0]">
@@ -121,7 +121,7 @@ export function ProposalLockStage({
           </button>
           {isDemo && (
             <>
-              <span aria-hidden="true">Â·</span>
+              <span aria-hidden="true">{'\u00B7'}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -142,7 +142,7 @@ export function ProposalLockStage({
             {isDemo && (
               <>
                 <span className="mx-1.5" aria-hidden="true">
-                  Â·
+                  {'\u00B7'}
                 </span>
                 <span className="font-semibold text-[#ffd98e] tabular-nums">
                   {config.passcode}

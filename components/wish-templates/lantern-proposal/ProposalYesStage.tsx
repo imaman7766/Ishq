@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { ArrowRight, Check, Download, Heart } from 'lucide-react';
@@ -100,4 +100,3 @@ export function ProposalYesStage({ config, onNext }: ProposalYesStageProps) {
     </div>
   );
 }
-

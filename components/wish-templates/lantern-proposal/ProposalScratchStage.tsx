@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -134,7 +134,7 @@ export function ProposalScratchStage({
         </div>
 
         <p className="text-xs tracking-[0.22em] text-[#ffd98e]/90">
-          Secret Foil Card Â· For {recipientName}
+          Secret Foil Card · For {recipientName}
         </p>
 
         <h2 className="font-editorial mt-2.5 text-[clamp(2rem,4.8vw,3.2rem)] font-medium leading-tight text-[#fffaf0]">
@@ -149,7 +149,7 @@ export function ProposalScratchStage({
               My honest confession
             </p>
             <p className="font-editorial mt-3 text-xl sm:text-2xl italic leading-snug text-[#fffaf0]">
-              â€œIn every crowd, in every quiet hour, my heart keeps choosing you.â€
+              “In every crowd, in every quiet hour, my heart keeps choosing you.”
             </p>
           </div>
 
@@ -186,7 +186,7 @@ export function ProposalScratchStage({
         {!revealed ? (
           <div className="mt-5 flex items-center gap-4 text-xs text-[#c9d4ee]/75">
             <span className="tabular-nums">{progress}% scratched</span>
-            <span aria-hidden="true">Â·</span>
+            <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={revealAll}
@@ -209,5 +209,3 @@ export function ProposalScratchStage({
     </div>
   );
 }
-
-

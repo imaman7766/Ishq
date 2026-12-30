@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { ArrowRight, Flame } from 'lucide-react';
@@ -145,7 +145,7 @@ export function ProposalLanternWishStage({
 
           {released && (
             <p className="animate-stage-in absolute inset-x-0 font-editorial text-xl italic text-[#ffd98e]">
-              â€œ{trimmedWish}â€
+              “{trimmedWish}”
             </p>
           )}
         </div>
@@ -218,5 +218,3 @@ export function ProposalLanternWishStage({
     </div>
   );
 }
-
-

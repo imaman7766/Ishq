@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, RotateCcw } from 'lucide-react';
@@ -218,5 +218,3 @@ export function ProposalLetterStage({
     </div>
   );
 }
-
-

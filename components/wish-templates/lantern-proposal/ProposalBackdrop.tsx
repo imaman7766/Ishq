@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -462,4 +462,3 @@ export function ProposalBackdrop({ boosted = false }: ProposalBackdropProps) {
     </div>
   );
 }
-

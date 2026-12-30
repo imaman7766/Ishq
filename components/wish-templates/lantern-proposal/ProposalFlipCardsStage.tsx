@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { ArrowRight, Star } from 'lucide-react';
@@ -81,7 +81,7 @@ export function ProposalFlipCardsStage({
                   {/* Back: Glowing lantern-lit warm amber/indigo card */}
                   <div className="flip-face flip-back flex flex-col items-center justify-center rounded-2xl border border-[#ffe29e]/60 bg-gradient-to-br from-[#3b2912] via-[#1c223f] to-[#0d1730] p-3.5 sm:p-5 text-center shadow-[0_14px_40px_rgba(245,184,83,0.34)]">
                     <p className="font-editorial text-[14.5px] sm:text-[17px] italic leading-snug text-[#fff6df]">
-                      â€œ{card.reason}â€
+                      “{card.reason}”
                     </p>
                   </div>
                 </div>
@@ -106,5 +106,3 @@ export function ProposalFlipCardsStage({
     </div>
   );
 }
-
-
