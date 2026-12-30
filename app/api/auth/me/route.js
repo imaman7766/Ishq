@@ -26,6 +26,9 @@ export async function GET() {
       },
     });
   } catch (err) {
+    if (err?.digest === 'HANGING_PROMISE_REJECTION' || err?.digest === 'DYNAMIC_SERVER_USAGE') {
+      throw err;
+    }
     console.error('GET /api/auth/me error:', err);
     return NextResponse.json({ user: null }, { status: 200 });
   }
