@@ -2,11 +2,12 @@
 
 import { ArrowLeft, Check, Copy, ExternalLink, ImagePlus, Trash2, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { ChangeEvent, FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { AppPage } from '../../../types/store';
 import { Header } from '../../Header';
 import { CAKE_OPTIONS, DEFAULT_SURPRISE } from './data';
 import { CakeFlavorId, MemoryItem, SurpriseConfig } from './types';
+import { RazorpayCheckoutButton } from '../../RazorpayCheckoutButton';
 
 const MAX_IMAGE_MB = 10;
 const ROTATIONS = [-3, 2, -2, 3, -1, 2];
@@ -33,6 +34,19 @@ export function VelvetBirthdayCreator() {
   const [error, setError] = useState('');
   const [createdUrl, setCreatedUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [priceINR, setPriceINR] = useState(149);
+
+  useEffect(() => {
+    fetch('/api/catalog-settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const live =
+          data?.settings?.['velvet-midnight-birthday']?.priceINR ??
+          data?.['velvet-midnight-birthday']?.priceINR;
+        if (typeof live === 'number' && live > 0) setPriceINR(live);
+      })
+      .catch(() => {});
+  }, []);
 
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
@@ -159,17 +173,23 @@ export function VelvetBirthdayCreator() {
     setManualCaption('');
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const validateForm = () => {
     setError('');
     setCreatedUrl('');
-
-    if (!form.recipientName.trim()) {
-      setError('Recipient name is required.');
-      return;
+    if (uploading) {
+      setError('Photo upload complete hone do pehle.');
+      return false;
     }
+    if (!form.recipientName.trim() || !form.senderName.trim()) {
+      setError('Recipient and sender name are required.');
+      return false;
+    }
+    return true;
+  };
 
+  const submitWish = async (orderId?: string) => {
     setSaving(true);
+    setError('');
     try {
       const cleanedMemories: MemoryItem[] = form.memories.map((m) => ({
         ...m,
@@ -200,6 +220,7 @@ export function VelvetBirthdayCreator() {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
+          orderId,
           templateSlug: 'velvet-midnight-birthday',
           occasion: 'birthday',
           customData: payload,
@@ -230,6 +251,11 @@ export function VelvetBirthdayCreator() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
   };
 
   const handleCopy = async () => {
@@ -600,13 +626,19 @@ export function VelvetBirthdayCreator() {
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={saving || uploading}
-            className="w-full rounded-md bg-[var(--color-accent)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:opacity-60 cursor-pointer"
-          >
-            {saving ? 'Generating link...' : uploading ? 'Waiting for photo upload...' : 'Create Velvet Midnight Wish Link'}
-          </button>
+          {saving && (
+            <p className="text-center text-xs text-[var(--color-muted)]">Generating link...</p>
+          )}
+          <RazorpayCheckoutButton
+            templateSlug="velvet-midnight-birthday"
+            templateTitle="Velvet Midnight Birthday"
+            priceINR={priceINR}
+            prefillName={form.senderName.trim()}
+            onBeforePay={validateForm}
+            onPaid={async (orderId) => {
+              await submitWish(orderId);
+            }}
+          />
         </form>
       </main>
     </div>

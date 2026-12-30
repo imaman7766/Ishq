@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { DEFAULT_PROPOSAL } from './data';
 import { ProposalConfig } from './types';
+import { useEffect } from 'react';
+import { RazorpayCheckoutButton } from '../../RazorpayCheckoutButton';
 
 export function LanternProposalCreator() {
   const [form, setForm] = useState<ProposalConfig>(DEFAULT_PROPOSAL);
@@ -19,6 +21,17 @@ export function LanternProposalCreator() {
   const [error, setError] = useState('');
   const [createdSlug, setCreatedSlug] = useState('');
   const [copied, setCopied] = useState(false);
+  const [priceINR, setPriceINR] = useState(249);
+
+  useEffect(() => {
+    fetch('/api/catalog-settings', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const live = data?.settings?.['lantern-proposal']?.priceINR ?? data?.['lantern-proposal']?.priceINR;
+        if (typeof live === 'number' && live > 0) setPriceINR(live);
+      })
+      .catch(() => {});
+  }, []);
 
   const updateField = <K extends keyof ProposalConfig>(
     key: K,
@@ -44,25 +57,29 @@ export function LanternProposalCreator() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+const validateForm = () => {
     setError('');
-
     if (!form.recipientName.trim() || !form.senderName.trim()) {
       setError('Please enter both recipient and sender names.');
-      return;
+      return false;
     }
     if (form.lockEnabled && !form.passcode.trim()) {
       setError('Please enter a secret passcode or disable the lock.');
-      return;
+      return false;
     }
+    return true;
+  };
 
+  const submitWish = async (orderId?: string) => {
     setSubmitting(true);
+    setError('');
     try {
       const res = await fetch('/api/wishes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
+          orderId,
           templateSlug: 'lantern-proposal',
           occasion: 'proposal',
           title: `Under the Lanterns for ${form.recipientName.trim()}`,
@@ -93,7 +110,7 @@ export function LanternProposalCreator() {
             finalHeading: form.yesHeadline.trim(),
             finalMessage: form.yesMessage.trim(),
           },
-        photos: [],
+          photos: [],
         }),
       });
 
@@ -115,6 +132,12 @@ export function LanternProposalCreator() {
       setSubmitting(false);
     }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+  };
+
 
   const wishUrl =
     typeof window !== 'undefined' && createdSlug
@@ -425,13 +448,19 @@ export function LanternProposalCreator() {
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded-full bg-[#0b1633] py-3.5 text-sm font-semibold text-[#ffd98e] shadow-sm transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? 'Creating your private link...' : 'Create Proposal Link'}
-            </button>
+            {submitting && (
+              <p className="text-center text-xs text-[#6d5955]">Creating your private link...</p>
+            )}
+            <RazorpayCheckoutButton
+              templateSlug="lantern-proposal"
+              templateTitle="Under the Lanterns"
+              priceINR={priceINR}
+              prefillName={form.senderName.trim()}
+              onBeforePay={validateForm}
+              onPaid={async (orderId) => {
+                await submitWish(orderId);
+              }}
+            />
           </form>
         </div>
       </div>

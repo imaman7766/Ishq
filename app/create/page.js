@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { VelvetBirthdayCreator } from "../../components/wish-templates/velvet-birthday/VelvetBirthdayCreator";
 import { LanternProposalCreator } from '../../components/wish-templates/lantern-proposal/LanternProposalCreator';
+import { RazorpayCheckoutButton } from "../../components/RazorpayCheckoutButton";
 
 const MAX_AUDIO_MB = 10;
 
@@ -90,6 +91,19 @@ function CreateWishPageContent() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [createdWish, setCreatedWish] = useState(null);
+  const [priceINR, setPriceINR] = useState(99);
+
+  useEffect(() => {
+    fetch("/api/catalog-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const live =
+          data?.settings?.["signature-birthday-wish"]?.priceINR ??
+          data?.["signature-birthday-wish"]?.priceINR;
+        if (typeof live === "number" && live > 0) setPriceINR(live);
+      })
+      .catch(() => {});
+  }, []);
 
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
@@ -224,17 +238,24 @@ function CreateWishPageContent() {
     setPhotos((prev) => prev.filter((_, idx) => idx !== index));
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  function validateForm() {
     setError("");
     setCreatedWish(null);
 
+    if (uploading || uploadingAudio) {
+      setError("Photo ya audio upload complete hone do pehle.");
+      return false;
+    }
     if (!partnerName.trim() || !welcomeTitle.trim()) {
       setError("Partner name aur welcome title bharna zaroori hai.");
-      return;
+      return false;
     }
+    return true;
+  }
 
+  async function submitWish(orderId) {
     setSubmitting(true);
+    setError("");
     try {
       const paragraphs = letterText
         .split(/\n\s*\n/)
@@ -242,6 +263,8 @@ function CreateWishPageContent() {
         .filter(Boolean);
 
       const payload = {
+        orderId,
+        templateSlug: "signature-birthday-wish",
         occasion,
         config: {
           welcomeTitle: welcomeTitle.trim(),
@@ -266,6 +289,7 @@ function CreateWishPageContent() {
       const res = await fetch("/api/wishes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
 
@@ -281,6 +305,12 @@ function CreateWishPageContent() {
       setSubmitting(false);
     }
   }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!validateForm()) return;
+  }
+
 
   const sharePath = createdWish?.url || "";
   const previewParagraphs = letterText
@@ -665,13 +695,21 @@ function CreateWishPageContent() {
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting || uploading || uploadingAudio}
-              className="w-full rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 py-3 font-semibold text-white transition"
-            >
-              {submitting ? "Saving Wish..." : "Create Wish & Get Link"}
-            </button>
+            {submitting && (
+              <p className="text-center text-xs text-neutral-300">Saving Wish...</p>
+            )}
+            <div className="text-neutral-900">
+              <RazorpayCheckoutButton
+                templateSlug="signature-birthday-wish"
+                templateTitle="Golden Hour Birthday Wish"
+                priceINR={priceINR}
+                prefillName={senderName.trim()}
+                onBeforePay={validateForm}
+                onPaid={async (orderId) => {
+                  await submitWish(orderId);
+                }}
+              />
+            </div>
           </form>
 
           {/* RIGHT: Full Interactive Wish Preview */}
