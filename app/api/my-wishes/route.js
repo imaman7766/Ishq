@@ -28,7 +28,9 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, wishes });
   } catch (err) {
+    if (err?.digest === 'HANGING_PROMISE_REJECTION' || err?.digest === 'DYNAMIC_SERVER_USAGE') {
+      throw err;
+    }
     console.error('GET /api/my-wishes error:', err);
-    return NextResponse.json({ ok: false, error: 'Could not load wishes.' }, { status: 500 });
+    return NextResponse.json({ error: '...' }, { status: 500 });
   }
-}
