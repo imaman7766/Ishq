@@ -42,8 +42,8 @@ export default function ContactPage() {
             <MapPin className="h-4 w-4 text-[var(--color-accent)]" />
             <span>Operating Details</span>
           </div>
-          <p className="mt-2 font-medium text-[var(--color-ink)]">Ishq Digital Studio</p>
-          <p className="mt-1 text-xs">[Your City, State, India] · Phone: [+91-XXXXXXXXXX]</p>
+          <p className="mt-2 font-medium text-[var(--color-ink)]">Ishq (Operated by TECHVIBE STUDIOS)</p>
+          <p className="mt-1 text-xs">Ekangar Sarai, Nalanda, Bihar - 801301, India </p>  { /*· Phone: [+91-XXXXXXXXXX]*/}
         </div>
       </div>
 

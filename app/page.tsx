@@ -642,12 +642,7 @@ export default function HomePage() {
           </nav>
         </div>
       </footer>{/* Footer */}
-      <footer className="border-t border-[var(--color-line)] bg-[var(--color-canvas)] py-12">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[var(--color-muted)]">
-          <p>© 2026 Ishq. All rights reserved.</p>
-          <p>Crafted for moments worth keeping</p>
-        </div>
-      </footer>
+    
 
       <LivePreviewModal
         template={previewTemplate}
