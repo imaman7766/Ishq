@@ -1,6 +1,20 @@
+import { Playfair_Display, DM_Sans } from 'next/font/google';
 import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-playfair',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-dm-sans',
+});
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -33,9 +47,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
+   <html
       lang="en"
-      className={`${fraunces.variable} ${plusJakarta.variable} ${ibmMono.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${plusJakarta.variable} ${ibmMono.variable} ${playfair.variable} ${dmSans.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[var(--color-canvas)] text-[var(--color-ink)]">
         {children}
