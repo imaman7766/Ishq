@@ -633,6 +633,18 @@ export default function HomePage() {
       <footer className="border-t border-[var(--color-line)] bg-[var(--color-canvas)] py-12">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[var(--color-muted)]">
           <p>© 2026 Ishq. All rights reserved.</p>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="#pricing" className="hover:text-[var(--color-ink)]">Pricing</a>
+            <a href="/privacy" className="hover:text-[var(--color-ink)]">Privacy Policy</a>
+            <a href="/terms" className="hover:text-[var(--color-ink)]">Terms & Conditions</a>
+            <a href="/refund" className="hover:text-[var(--color-ink)]">Refund Policy</a>
+            <a href="/contact" className="hover:text-[var(--color-ink)]">Contact Us</a>
+          </nav>
+        </div>
+      </footer>{/* Footer */}
+      <footer className="border-t border-[var(--color-line)] bg-[var(--color-canvas)] py-12">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[var(--color-muted)]">
+          <p>© 2026 Ishq. All rights reserved.</p>
           <p>Crafted for moments worth keeping</p>
         </div>
       </footer>
