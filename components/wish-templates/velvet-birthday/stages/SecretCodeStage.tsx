@@ -35,18 +35,8 @@ export function SecretCodeStage({ config, isDemo = false, onUnlock }: SecretCode
   };
 
   return (
-    <div
-      className={`animate-stage-in flex h-full w-full flex-col items-center justify-center px-6 text-center transition-opacity duration-500 ${
-        unlocking ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
-      }`}
-    >
-      <div
-        className={`mb-7 flex h-20 w-20 items-center justify-center rounded-full border transition-all duration-500 ${
-          unlocking
-            ? 'border-[#f6c97a]/60 bg-[#f6c97a]/20 shadow-[0_0_60px_rgba(246,201,122,0.55)] text-[#ffd98e]'
-            : 'border-[#ff9eb8]/35 bg-[#e84c7c]/15 shadow-[0_0_48px_rgba(232,76,124,0.34)] text-[#ff9eb8]'
-        }`}
-      >
+    <div className="animate-stage-in soft-scroll flex h-full w-full flex-col items-center overflow-y-auto px-5 pt-20 pb-14 text-center ...">
+     <div className="my-auto flex w-full max-w-md flex-col items-center">
         {unlocking ? (
           <Unlock className="h-8 w-8" aria-hidden="true" />
         ) : (

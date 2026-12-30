@@ -26,6 +26,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 const ALLOWED_DEMO_SLUGS = new Set([
+  'signature-birthday-wish',
   'velvet-midnight-birthday',
   'lantern-proposal',
 ]);

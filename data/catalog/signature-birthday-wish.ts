@@ -6,7 +6,7 @@ export const signatureBirthdayWish: GiftTemplate = {
   title: 'Golden Hour Birthday Wish',
   category: 'Birthday',
   status: 'live',
-  priceUSD: 0,
+  priceINR: 99,
   stagesCount: 6,
   deliveryLabel: 'Instant link',
   isFeatured: true,
@@ -21,7 +21,7 @@ export const signatureBirthdayWish: GiftTemplate = {
   imageUrl: '/assets/images/template_birthday_editorial_1798350706552.jpg',
   imageAlt:
     'Smartphone resting on pale travertine stone displaying a warm golden birthday photo collage interface beside a lit taper candle',
-  livePreviewUrl: 'https://birthday-rho-seven-74.vercel.app/',
+  livePreviewUrl: '/demo/signature-birthday-wish?embed=1',
   theme: {
     canvas: '#FDF7F0',
     surface: '#F4E8D9',

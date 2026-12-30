@@ -5,8 +5,8 @@ export const crescentLanternEid: GiftTemplate = {
   slug: 'crescent-lantern-eid',
   title: 'Crescent & Lantern Eid',
   category: 'Festivals',
-  status: 'live',
-  priceUSD: 7,
+  status: 'coming_soon',
+  priceINR: 399,
   stagesCount: 6,
   deliveryLabel: 'Instant link',
   summary:

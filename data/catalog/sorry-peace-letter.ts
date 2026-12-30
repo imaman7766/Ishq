@@ -6,7 +6,7 @@ export const sorryPeaceLetter: GiftTemplate = {
   title: 'Quiet Apology & Peace Note',
   category: 'Love & Proposal',
   status: 'coming_soon',
-  priceUSD: 6,
+  priceINR: 299,
   stagesCount: 5,
   deliveryLabel: 'In development',
   summary:

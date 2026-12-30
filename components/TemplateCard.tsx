@@ -150,10 +150,10 @@ export function TemplateCard({
           <div className="flex items-center justify-between gap-3 border-t border-[var(--color-line)] pt-4">
             <div>
               <p className="tabular-nums text-[15px] font-semibold text-[var(--color-ink)]">
-                {formatPrice(template.priceUSD, currency)}
+                {formatPrice(template.priceINR, currency)}
               </p>
               <p className="text-xs text-[var(--color-muted)]">
-                {template.priceUSD === 0 ? 'Self-serve builder' : isComingSoon ? 'Planned release' : 'Full theme'}
+                {isComingSoon ? 'Planned release' : 'Full theme'}
               </p>
             </div>
 

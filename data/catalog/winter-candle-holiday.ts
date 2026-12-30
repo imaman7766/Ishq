@@ -5,8 +5,8 @@ export const winterCandleHoliday: GiftTemplate = {
   slug: 'winter-candle-holiday',
   title: 'Winter Candle Holiday',
   category: 'Festivals',
-  status: 'live',
-  priceUSD: 7,
+  status: 'coming_soon',
+  priceINR: 249,
   stagesCount: 6,
   deliveryLabel: 'Instant link',
   summary:

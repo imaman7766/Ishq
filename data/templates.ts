@@ -17,19 +17,18 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
   GBP: { code: 'GBP', label: 'GBP £', symbol: '£', rateFromUSD: 0.85, roundTo: 1 },
 };
 
-export function formatPrice(amountUSD: number, currency: CurrencyCode): string {
-  if (amountUSD === 0) return 'Free Starter';
-  const cfg = CURRENCIES[currency];
+export function formatPrice(amountINR: number, currency: CurrencyCode): string {
+  if (currency === 'INR') {
+    return `₹${amountINR.toLocaleString('en-IN')}`;
+  }
   if (currency === 'USD') {
-    return `${cfg.symbol}${amountUSD}`;
+    return `$${Math.max(2, Math.round(amountINR / 85))}`;
   }
   if (currency === 'GBP') {
-    return `${cfg.symbol}${Math.max(1, Math.round(amountUSD * cfg.rateFromUSD))}`;
+    return `£${Math.max(1, Math.round(amountINR / 105))}`;
   }
-  const raw = amountUSD * cfg.rateFromUSD;
-  const rounded = Math.round(raw / cfg.roundTo) * cfg.roundTo;
-  const adjusted = currency === 'INR' ? Math.max(249, rounded - 1) : Math.max(999, rounded - 1);
-  return `${cfg.symbol}${adjusted.toLocaleString('en-US')}`;
+  const pkr = Math.round((amountINR * 3.3) / 50) * 50;
+  return `Rs ${Math.max(300, pkr).toLocaleString('en-US')}`;
 }
 
 export const MUSIC_PRESETS: MusicPreset[] = [
@@ -68,25 +67,24 @@ export const OCCASION_CATEGORIES: OccasionCategory[] = [
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'starter',
-    name: 'Starter Template',
-    summary:
-      'Create a complete interactive wish website yourself in minutes with a private shareable link.',
-    priceUSD: 0,
-    priceSuffix: 'always free',
+    name: 'Essential Template',
+    summary: 'Create a complete interactive wish website yourself in minutes with a private shareable link.',
+    priceINR: 99,
+    priceSuffix: 'per template',
     features: [
-      'Access to starter live templates',
-      'Custom names, balloon words & reasons',
-      'Wax-sealed love letter & final message',
+      'Access to live essential templates',
+      'Custom names, messages & memories',
+      'Wax-sealed love letter & final surprise',
       'Instant mobile-friendly wish link',
     ],
-    ctaLabel: 'Create Free Wish',
+    ctaLabel: 'Create a Wish',
   },
   {
     id: 'edition',
     name: 'Signature Template',
     summary:
       'Unlock premium themed designs with richer editorial palettes, photo galleries, and custom soundtracks.',
-    priceUSD: 9,
+    priceINR: 199,
     priceSuffix: 'per template',
     features: [
       'Premium anniversary, proposal & festive themes',
@@ -102,7 +100,7 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Custom Studio Build',
     summary:
       'For elaborate surprises, wedding stories, or a completely bespoke design built around your vision.',
-    priceUSD: 35,
+    priceINR: 2999,
     priceSuffix: 'custom scope',
     features: [
       'One-of-a-kind art direction & layout',

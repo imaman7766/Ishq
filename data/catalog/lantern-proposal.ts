@@ -6,7 +6,7 @@ export const lanternProposalTemplate: GiftTemplate = {
   title: 'Under the Lanterns',
   category: 'Love & Proposal',
   status: 'live',
-  priceUSD: 6,
+  priceINR: 249,
   stagesCount: 8,
   deliveryLabel: 'Instant shareable link',
   isFeatured: true,

@@ -6,7 +6,7 @@ export const longDistanceMap: GiftTemplate = {
   title: 'Long-Distance City Story',
   category: 'Anniversary',
   status: 'coming_soon',
-  priceUSD: 10,
+  priceINR: 299,
   stagesCount: 6,
   deliveryLabel: 'In development',
   summary:

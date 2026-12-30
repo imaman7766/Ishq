@@ -57,7 +57,7 @@ export interface GiftTemplate {
   title: string;
   category: Exclude<OccasionCategory, 'All'>;
   status: TemplateStatus;
-  priceUSD: number;
+  priceINR: number;
   stagesCount: number;
   deliveryLabel: string;
   isFeatured?: boolean;
@@ -86,7 +86,7 @@ export interface PricingTier {
   id: string;
   name: string;
   summary: string;
-  priceUSD: number;
+  priceINR: number;
   priceSuffix: string;
   features: string[];
   ctaLabel: string;

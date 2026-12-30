@@ -189,13 +189,13 @@ export function LivePreviewModal({
                   }`}
                   style={{ color: template.theme.muted }}
                 >
-                  <span className="font-mono truncate max-w-[150px]">
-                    {template.livePreviewUrl && previewMode === 'live'
-                      ? template.slug
-                      : slugLabel
-                        ? `ishq/${slugLabel}`
-                        : `ishq/${template.slug.slice(0, 12)}`}
-                  </span>
+                  <span className="truncate max-w-[175px] font-medium">
+  { template.livePreviewUrl && previewMode === 'live'
+    ? template.title
+    : slugLabel
+      ? template.title
+      : template.title}
+</span>
                   {template.livePreviewUrl && previewMode === 'live' ? (
                     <a
                       href={template.livePreviewUrl}
@@ -680,7 +680,7 @@ export function LivePreviewModal({
               <div className="flex items-baseline justify-between">
                 <span className="text-xs text-[var(--color-muted)]">Template tier</span>
                 <span className="tabular-nums text-2xl font-semibold text-[var(--color-ink)]">
-                  {formatPrice(template.priceUSD, currency)}
+                  {formatPrice(template.priceINR, currency)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-[var(--color-muted)]">

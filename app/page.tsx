@@ -230,7 +230,7 @@ export default function HomePage() {
               <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-muted)]">
                 <span>{GIFT_TEMPLATES.filter((t) => t.status === "live").length} live themes</span>
                 <span aria-hidden="true">·</span>
-                <span>Starter template free</span>
+                <span>Essential Template </span>
                 <span aria-hidden="true">·</span>
                 <span>No app required</span>
               </div>
@@ -470,7 +470,7 @@ export default function HomePage() {
               <div className="max-w-2xl">
                 <p className="text-sm font-medium text-[var(--color-accent)]">Pricing</p>
                 <h2 className="mt-2 text-3xl font-medium tracking-tight text-[var(--color-ink)] text-balance sm:text-4xl">
-                  Flexible for free starters and paid editions
+                  Simple, transparent pricing for every occasion
                 </h2>
               </div>
               <div
@@ -520,7 +520,7 @@ export default function HomePage() {
                   </p>
                   <div className="mt-6 flex items-baseline gap-2 border-t border-[var(--color-line)] pt-5">
                     <span className="tabular-nums text-3xl font-semibold text-[var(--color-ink)]">
-                      {formatPrice(tier.priceUSD, currency)}
+                      {formatPrice(tier.priceINR, currency)}
                     </span>
                     <span className="text-xs text-[var(--color-muted)]">{tier.priceSuffix}</span>
                   </div>
@@ -605,8 +605,7 @@ export default function HomePage() {
               Give someone a moment they can revisit anytime
             </h2>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[var(--color-muted)]">
-              Start with our free starter template or pick an occasion theme and preview all six
-              stages before sharing your private link.
+              Pick a live template and preview every stage before sharing your private link.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <button
@@ -614,7 +613,7 @@ export default function HomePage() {
                 onClick={() => handleUseTemplate(GIFT_TEMPLATES[0])}
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[var(--color-accent)] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] cursor-pointer"
               >
-                Create a Free Wish
+                Create a Wish
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button

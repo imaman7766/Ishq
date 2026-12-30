@@ -6,7 +6,7 @@ export const velvetMidnightBirthday: GiftTemplate = {
   title: 'Velvet Midnight Birthday',
   category: 'Birthday',
   status: 'live',
-  priceUSD: 9,
+  priceINR: 249,
   stagesCount: 8,
   deliveryLabel: 'Instant link',
   isFeatured: true,
@@ -22,7 +22,7 @@ export const velvetMidnightBirthday: GiftTemplate = {
   ],
   imageUrl: '/assets/images/velvet-birthday/birthday_hero_table_1798443884639.jpg',
   imageAlt: 'Candlelit midnight velvet birthday cake table setup',
-  livePreviewUrl: 'https://ishq-birthday-ananya.vercel.app/',
+  livePreviewUrl: '/demo/velvet-midnight-birthday?embed=1',
   theme: {
     canvas: '#140818',
     surface: '#24122b',

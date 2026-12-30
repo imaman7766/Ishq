@@ -69,9 +69,9 @@ export function TemplatesPage({
 
     const sorted = [...list];
     if (sortMode === 'free-first') {
-      sorted.sort((a, b) => (a.priceUSD === 0 ? -1 : 1) - (b.priceUSD === 0 ? -1 : 1));
+      sorted.sort((a, b) => (a.priceINR === 0 ? -1 : 1) - (b.priceINR === 0 ? -1 : 1));
     } else if (sortMode === 'price-asc') {
-      sorted.sort((a, b) => a.priceUSD - b.priceUSD);
+      sorted.sort((a, b) => a.priceINR - b.priceINR);
     } else {
       sorted.sort((a, b) => {
         if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
@@ -210,7 +210,7 @@ export function TemplatesPage({
               className="rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
             >
               <option value="featured">Sort: Featured</option>
-              <option value="free-first">Sort: Free Starter First</option>
+/*              <option value="free-first">Sort: Free Starter First</option> */
               <option value="price-asc">Sort: Price Low to High</option>
             </select>
           </div>
