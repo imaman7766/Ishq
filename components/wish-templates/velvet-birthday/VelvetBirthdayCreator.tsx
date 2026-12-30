@@ -40,9 +40,7 @@ export function VelvetBirthdayCreator() {
     fetch('/api/catalog-settings', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        const live =
-          data?.settings?.['velvet-midnight-birthday']?.priceINR ??
-          data?.['velvet-midnight-birthday']?.priceINR;
+        const live = data?.overrides?.['velvet-midnight-birthday']?.priceINR;
         if (typeof live === 'number' && live > 0) setPriceINR(live);
       })
       .catch(() => {});

@@ -27,7 +27,7 @@ export function LanternProposalCreator() {
     fetch('/api/catalog-settings', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        const live = data?.settings?.['lantern-proposal']?.priceINR ?? data?.['lantern-proposal']?.priceINR;
+        const live = data?.overrides?.['lantern-proposal']?.priceINR;
         if (typeof live === 'number' && live > 0) setPriceINR(live);
       })
       .catch(() => {});

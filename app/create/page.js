@@ -97,9 +97,7 @@ function CreateWishPageContent() {
     fetch("/api/catalog-settings", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        const live =
-          data?.settings?.["signature-birthday-wish"]?.priceINR ??
-          data?.["signature-birthday-wish"]?.priceINR;
+        const live = data?.overrides?.["signature-birthday-wish"]?.priceINR;
         if (typeof live === "number" && live > 0) setPriceINR(live);
       })
       .catch(() => {});
