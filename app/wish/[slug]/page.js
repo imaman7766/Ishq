@@ -259,11 +259,7 @@ function WishViewerContent() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-[#fff0f5] via-[#ffe4ec] to-[#ffd6e5] text-[#4a2334] flex items-center justify-center p-6">
-        <p className="text-sm font-medium text-rose-700 animate-pulse">
-          Your surprise is loading... 💖
-        </p>
-      </main>
+      <main className="min-h-screen bg-[#0c0a09] text-[#f5efe6] flex items-center justify-center p-6"><div className="flex flex-col items-center gap-3"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[#f2ce7e]/25 border-t-[#f2ce7e]" /><p className="text-xs tracking-[0.2em] uppercase text-[#c7b9a1]">Opening your wish...</p></div></main>
     );
   }
 
@@ -1141,9 +1137,7 @@ export default function WishViewerPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-gradient-to-br from-[#fff0f5] via-[#ffe4ec] to-[#ffd6e5] text-rose-700 flex items-center justify-center p-6">
-          <p className="text-sm font-medium">Wish load ho rahi hai...</p>
-        </main>
+        <main className="min-h-screen bg-[#0c0a09] text-[#f5efe6] flex items-center justify-center p-6"><p className="text-xs tracking-[0.2em] uppercase text-[#c7b9a1]">Opening your wish...</p></main>
       }
     >
       <WishViewerContent />
