@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GIFT_TEMPLATES } from '../data/templates';
 import type { GiftTemplate, TemplateStatus } from '../data/types';
 
-interface CatalogOverride {
+export interface CatalogOverride {
   priceINR?: number;
   originalPriceINR?: number | null;
   status?: TemplateStatus;
@@ -12,10 +12,15 @@ interface CatalogOverride {
   sortOrder?: number | null;
 }
 
-export function useLiveCatalog() {
-  const [overrides, setOverrides] = useState<Record<string, CatalogOverride>>({});
+export function useLiveCatalog(
+  initialOverrides?: Record<string, CatalogOverride>
+) {
+  const [overrides, setOverrides] = useState<Record<string, CatalogOverride>>(
+    () => initialOverrides ?? {}
+  );
 
   useEffect(() => {
+    if (initialOverrides) return;
     let active = true;
     fetch('/api/catalog-settings', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
@@ -31,7 +36,7 @@ export function useLiveCatalog() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialOverrides]);
 
   const templates: GiftTemplate[] = useMemo(() => {
     return GIFT_TEMPLATES.map((tpl, index) => {
