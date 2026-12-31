@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../../lib/admin';
 import { isSameOrigin } from '../../../../../lib/auth';
 import { connectDB } from '../../../../../lib/mongodb';
@@ -57,6 +57,18 @@ export async function PATCH(req, { params }) {
       update.isFeatured = Boolean(body.isFeatured);
     }
 
+    if (body.sortOrder !== undefined) {
+      if (body.sortOrder === null || body.sortOrder === '') {
+        update.sortOrder = null;
+      } else {
+        const ord = Number(body.sortOrder);
+        if (!Number.isFinite(ord) || ord < 0 || ord > 9999) {
+          return NextResponse.json({ error: 'Invalid sortOrder' }, { status: 400 });
+        }
+        update.sortOrder = Math.floor(ord);
+      }
+    }
+
     if (Object.keys(update).length === 0) {
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
     }
@@ -67,7 +79,7 @@ export async function PATCH(req, { params }) {
       { $set: update, $setOnInsert: { slug: cleanSlug } },
       { upsert: true, new: true, runValidators: true }
     )
-      .select('slug priceINR originalPriceINR status isFeatured updatedAt -_id')
+      .select('slug priceINR originalPriceINR status isFeatured sortOrder updatedAt -_id')
       .lean();
 
     return NextResponse.json({ ok: true, setting });

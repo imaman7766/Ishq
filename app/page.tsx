@@ -125,7 +125,7 @@ export default function HomePage() {
   const { templates } = useLiveCatalog();
   const router = useRouter();
   const [currency, setCurrency] = useState<CurrencyCode>("INR");
-  const [heroIdx, setHeroIdx] = useState(1);
+  const [heroIdx, setHeroIdx] = useState(0);
   const [stageGuideIdx, setStageGuideIdx] = useState(0);
   const [previewTemplate, setPreviewTemplate] = useState<GiftTemplate | null>(null);
   const [openFaq, setOpenFaq] = useState(0);
@@ -182,9 +182,33 @@ export default function HomePage() {
     router.push(`/create?template=${encodeURIComponent(template.slug)}`);
   };
 
-  const activeHero = HERO_SHOWCASE[heroIdx];
-  const activeHeroTemplate =
-  templates.find((t) => t.id === activeHero.templateId) ?? templates[0];
+  const heroItems = (() => {
+    const liveList = templates.filter((t) => t.status === "live" && t.imageUrl);
+    const pool = liveList.length > 0 ? liveList : templates.filter((t) => t.imageUrl);
+    const shortLabel = (slug: string, category: string) => {
+      if (slug === "midnight-new-year") return "New Year";
+      if (slug === "lantern-proposal") return "Proposal";
+      if (slug === "velvet-midnight-birthday") return "Velvet Bday";
+      if (slug === "signature-birthday-wish") return "Birthday";
+      return category === "Love & Proposal" ? "Proposal" : category;
+    };
+    return pool.slice(0, 3).map((tpl) => ({
+      label: shortLabel(tpl.slug, tpl.category),
+      template: tpl,
+      caption: `${tpl.stagesCount}-stage live demo · ₹${tpl.priceINR}`,
+      image: tpl.imageUrl as string,
+      alt: tpl.imageAlt || tpl.title,
+    }));
+  })();
+  const safeHeroIdx = heroIdx < heroItems.length ? heroIdx : 0;
+  const activeHero = heroItems[safeHeroIdx] ?? {
+    label: HERO_SHOWCASE[0].label,
+    template: templates[0],
+    caption: HERO_SHOWCASE[0].caption,
+    image: HERO_SHOWCASE[0].image,
+    alt: HERO_SHOWCASE[0].alt,
+  };
+  const activeHeroTemplate = activeHero.template ?? templates[0];
 
   return (
     <div id="top" className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)]">
@@ -263,13 +287,13 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-4 flex items-center gap-2 border-t border-white/20 pt-3">
-                    {HERO_SHOWCASE.map((item, idx) => (
+                    {heroItems.map((item, idx) => (
                       <button
-                        key={item.templateId}
+                        key={item.template.id}
                         type="button"
                         onClick={() => setHeroIdx(idx)}
                         className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                          idx === heroIdx
+                          idx === safeHeroIdx
                             ? "bg-white text-[#171316]"
                             : "text-white/80 hover:bg-white/15 hover:text-white"
                         }`}

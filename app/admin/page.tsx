@@ -29,6 +29,7 @@ interface TemplateDraft {
   originalPriceINR: string;
   status: TemplateStatus;
   isFeatured: boolean;
+  sortOrder: string;
 }
 
 interface SettingRow {
@@ -37,6 +38,7 @@ interface SettingRow {
   originalPriceINR?: number | null;
   status?: TemplateStatus | null;
   isFeatured?: boolean | null;
+  sortOrder?: number | null;
 }
 
 interface AdminWish {
@@ -119,6 +121,7 @@ function buildDrafts(settings: SettingRow[]): Record<string, TemplateDraft> {
       status: ov?.status || tpl.status,
       isFeatured:
         typeof ov?.isFeatured === 'boolean' ? ov.isFeatured : Boolean(tpl.isFeatured),
+      sortOrder: typeof ov?.sortOrder === 'number' ? String(ov.sortOrder) : '',
     };
   }
   return result;
@@ -323,6 +326,7 @@ export default function AdminPage() {
             draft.originalPriceINR.trim() === '' ? null : Number(draft.originalPriceINR),
           status: draft.status,
           isFeatured: draft.isFeatured,
+          sortOrder: draft.sortOrder.trim() === '' ? null : Number(draft.sortOrder),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -352,6 +356,7 @@ export default function AdminPage() {
           originalPriceINR: tpl.originalPriceINR ? String(tpl.originalPriceINR) : '',
           status: tpl.status,
           isFeatured: Boolean(tpl.isFeatured),
+          sortOrder: '',
         });
       }
       setOverriddenSlugs((prev) => {
@@ -749,7 +754,7 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 grid gap-3 sm:grid-cols-5 items-end">
+                  <div className="mt-4 grid gap-3 sm:grid-cols-6 items-end">
                     <label className="block text-xs">
                       <span className="font-medium text-[var(--color-muted)]">Price (₹)</span>
                       <input
@@ -789,6 +794,19 @@ export default function AdminPage() {
                         <option value="live">Live</option>
                         <option value="coming_soon">Coming Soon</option>
                       </select>
+                    </label>
+                    <label className="block text-xs">
+                      <span className="font-medium text-[var(--color-muted)]">Order (1 = top)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Auto"
+                        value={draft?.sortOrder ?? ''}
+                        onChange={(e) =>
+                          updateDraft(tpl.slug, { sortOrder: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm tabular-nums"
+                      />
                     </label>
                     <label className="flex items-center gap-2 pb-2 text-xs font-medium text-[var(--color-ink)] cursor-pointer">
                       <input

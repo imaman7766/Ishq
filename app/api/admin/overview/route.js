@@ -20,7 +20,7 @@ export async function GET(req) {
           { $group: { _id: '$templateSlug', count: { $sum: 1 } } },
         ]),
         TemplateSetting.find({})
-          .select('slug priceINR originalPriceINR status isFeatured updatedAt -_id')
+          .select('slug priceINR originalPriceINR status isFeatured sortOrder updatedAt -_id')
           .lean(),
         Coupon.countDocuments({ active: true }),
       ]);

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const TemplateSettingSchema = new mongoose.Schema(
   {
@@ -26,6 +26,12 @@ const TemplateSettingSchema = new mongoose.Schema(
     },
     isFeatured: {
       type: Boolean,
+      default: null,
+    },
+    sortOrder: {
+      type: Number,
+      min: 0,
+      max: 9999,
       default: null,
     },
   },

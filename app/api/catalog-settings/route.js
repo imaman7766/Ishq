@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { connectDB } from '../../../lib/mongodb';
 import TemplateSetting from '../../../models/TemplateSetting';
 
@@ -6,7 +6,7 @@ export async function GET() {
   try {
     await connectDB();
     const docs = await TemplateSetting.find({})
-      .select('slug priceINR originalPriceINR status isFeatured -_id')
+      .select('slug priceINR originalPriceINR status isFeatured sortOrder -_id')
       .lean();
 
     const overrides = {};
@@ -18,6 +18,9 @@ export async function GET() {
           : { originalPriceINR: null }),
         ...(doc.status ? { status: doc.status } : {}),
         ...(typeof doc.isFeatured === 'boolean' ? { isFeatured: doc.isFeatured } : {}),
+        ...(typeof doc.sortOrder === 'number'
+          ? { sortOrder: doc.sortOrder }
+          : { sortOrder: null }),
       };
     }
 
