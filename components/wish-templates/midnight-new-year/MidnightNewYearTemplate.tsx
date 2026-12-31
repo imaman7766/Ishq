@@ -1,7 +1,7 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Volume2, VolumeX } from 'lucide-react';
 import {
   isMusicPlaying,
   setMusicMode,
@@ -56,7 +56,9 @@ export function MidnightNewYearTemplate({
     mergeConfig(initialConfig)
   );
   const [step, setStep] = useState(0);
-  const [finale, setFinale] = useState(false);
+  const [countdownUnlocked, setCountdownUnlocked] = useState(isDemo);
+  const [previewRequested, setPreviewRequested] = useState(false);
+  const [finale, setFinale] = useState(isDemo);
   const [muted, setMuted] = useState(true);
   const [wordOfYear, setWordOfYear] = useState(
     config.wordOptions[0] || 'Peace'
@@ -104,7 +106,16 @@ export function MidnightNewYearTemplate({
 
   const handleReplay = () => {
     setFinale(false);
+    setCountdownUnlocked(false);
     setStep(0);
+  };
+
+  const handlePreviewMidnight = () => {
+    if (!isDemo) return;
+    setFinale(false);
+    setCountdownUnlocked(false);
+    setStep(0);
+    setPreviewRequested(true);
   };
 
   return (
@@ -121,6 +132,18 @@ export function MidnightNewYearTemplate({
         className="pointer-events-none fixed inset-0 z-40 h-full w-full"
       />
 
+      {/* Demo-only Watch Countdown button (hidden on paid customer wish links) */}
+      {isDemo && (
+        <button
+          type="button"
+          onClick={handlePreviewMidnight}
+          className="fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-[#f2ce7e]/35 bg-[#0c0907]/75 px-3.5 py-2 text-xs font-medium text-[#fce7b2] backdrop-blur-md transition hover:bg-[#1a140d] cursor-pointer"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Watch Countdown
+        </button>
+      )}
+
       {/* Music toggle */}
       <button
         type="button"
@@ -136,6 +159,10 @@ export function MidnightNewYearTemplate({
           <NewYearCountdownStage
             config={config}
             pov={config.pov}
+            previewRequested={previewRequested}
+            onPreviewConsumed={() => setPreviewRequested(false)}
+            isUnlocked={countdownUnlocked}
+            onUnlock={() => setCountdownUnlocked(true)}
             onChangePov={handleChangePov}
             onStartMusic={ensureMusic}
             onCelebrate={celebrate}
@@ -175,33 +202,36 @@ export function MidnightNewYearTemplate({
         )}
       </main>
 
-      <nav
-        aria-label="New Year steps"
-        className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#f2ce7e]/25 bg-[#0c0907]/65 px-3.5 py-2 backdrop-blur-md"
-      >
-        {Array.from({ length: TOTAL_STEPS }, (_, i) => {
-          const active = i === step;
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => {
-                setFinale(i === 4);
-                setStep(i);
-              }}
-              aria-label={`Go to step ${i + 1}`}
-              aria-current={active ? 'step' : undefined}
-              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                active
-                  ? 'w-6 bg-[#fce7b2] shadow-[0_0_12px_rgba(252,231,178,0.85)]'
-                  : i < step
-                  ? 'w-2 bg-[#e5a948]/55 hover:bg-[#fce7b2]'
-                  : 'w-2 bg-white/25 hover:bg-white/50'
-              }`}
-            />
-          );
-        })}
-      </nav>
+      {/* Progress dots hidden until midnight countdown unlocks */}
+      {countdownUnlocked && (
+        <nav
+          aria-label="New Year steps"
+          className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#f2ce7e]/25 bg-[#0c0907]/65 px-3.5 py-2 backdrop-blur-md"
+        >
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => {
+            const active = i === step;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  if (i > 0) setFinale(true);
+                  setStep(i);
+                }}
+                aria-label={`Go to step ${i + 1}`}
+                aria-current={active ? 'step' : undefined}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  active
+                    ? 'w-6 bg-[#fce7b2] shadow-[0_0_12px_rgba(252,231,178,0.85)]'
+                    : i < step
+                    ? 'w-2 bg-[#e5a948]/55 hover:bg-[#fce7b2]'
+                    : 'w-2 bg-white/25 hover:bg-white/50'
+                }`}
+              />
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
