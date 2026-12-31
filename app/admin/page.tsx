@@ -1,25 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Check,
   ExternalLink,
+  IndianRupee,
+  LayoutGrid,
   Plus,
+  Receipt,
   RotateCcw,
+  Search,
   ShieldAlert,
+  Sparkles,
   Tag,
   Trash2,
   Users,
-  Sparkles,
-  LayoutGrid,
 } from 'lucide-react';
 import { Header } from '../../components/Header';
 import { GIFT_TEMPLATES } from '../../data/templates';
 import type { TemplateStatus } from '../../data/types';
 import type { AppPage } from '../../types/store';
 
-type AdminTab = 'templates' | 'wishes' | 'coupons';
+type AdminTab = 'orders' | 'templates' | 'wishes' | 'users' | 'coupons';
 
 interface TemplateDraft {
   priceINR: string;
@@ -60,6 +63,45 @@ interface CouponRow {
   active: boolean;
 }
 
+interface OrderRow {
+  id: string;
+  ownerEmail: string;
+  templateSlug: string;
+  couponCode: string | null;
+  originalAmountINR: number;
+  discountINR: number;
+  amountINR: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string | null;
+  status: 'paid' | 'pending' | 'failed';
+  consumed: boolean;
+  wishSlug: string | null;
+  createdAt: string | null;
+  paidAt: string | null;
+}
+
+interface OrderSummary {
+  totalRevenueINR: number;
+  totalDiscountINR: number;
+  paidCount: number;
+  todayRevenueINR: number;
+  todayCount: number;
+  pendingCount: number;
+  failedCount: number;
+}
+
+interface AdminUserRow {
+  id: string;
+  name: string;
+  email: string;
+  authProvider: string;
+  emailVerified: boolean;
+  wishCount: number;
+  paidOrders: number;
+  totalSpentINR: number;
+  createdAt: string | null;
+}
+
 function buildDrafts(settings: SettingRow[]): Record<string, TemplateDraft> {
   const bySlug = new Map(settings.map((s) => [s.slug, s]));
   const result: Record<string, TemplateDraft> = {};
@@ -82,9 +124,13 @@ function buildDrafts(settings: SettingRow[]): Record<string, TemplateDraft> {
   return result;
 }
 
+function formatINR(n: number) {
+  return `₹${Number(n || 0).toLocaleString('en-IN')}`;
+}
+
 export default function AdminPage() {
   const router = useRouter();
-  const [tab, setTab] = useState<AdminTab>('templates');
+  const [tab, setTab] = useState<AdminTab>('orders');
   const [state, setState] = useState<'loading' | 'ready' | 'forbidden'>('loading');
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
@@ -95,9 +141,28 @@ export default function AdminPage() {
   const [savingSlug, setSavingSlug] = useState<string | null>(null);
   const [overriddenSlugs, setOverriddenSlugs] = useState<Set<string>>(new Set());
 
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [orderSummary, setOrderSummary] = useState<OrderSummary>({
+    totalRevenueINR: 0,
+    totalDiscountINR: 0,
+    paidCount: 0,
+    todayRevenueINR: 0,
+    todayCount: 0,
+    pendingCount: 0,
+    failedCount: 0,
+  });
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'paid' | 'pending' | 'failed'>('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+
   const [wishes, setWishes] = useState<AdminWish[]>([]);
   const [wishesLoaded, setWishesLoaded] = useState(false);
+  const [wishSearch, setWishSearch] = useState('');
   const [confirmWishId, setConfirmWishId] = useState<string | null>(null);
+
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
 
   const [coupons, setCoupons] = useState<CouponRow[]>([]);
   const [couponsLoaded, setCouponsLoaded] = useState(false);
@@ -126,27 +191,36 @@ export default function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/overview', { credentials: 'include' })
-      .then(async (res) => {
-        if (res.status === 401) {
+    Promise.all([
+      fetch('/api/admin/overview', { credentials: 'include' }),
+      fetch('/api/admin/orders', { credentials: 'include' }),
+    ])
+      .then(async ([ovRes, ordRes]) => {
+        if (ovRes.status === 401 || ordRes.status === 401) {
           router.replace('/login?next=/admin');
           return null;
         }
-        if (res.status === 403) {
+        if (ovRes.status === 403 || ordRes.status === 403) {
           if (active) setState('forbidden');
           return null;
         }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error || 'Could not load admin panel.');
-        return data;
+        const ovData = await ovRes.json().catch(() => ({}));
+        if (!ovRes.ok) throw new Error(ovData?.error || 'Could not load admin panel.');
+        const ordData = ordRes.ok ? await ordRes.json().catch(() => ({})) : null;
+        return { ovData, ordData };
       })
-      .then((data) => {
-        if (!active || !data) return;
-        const rows: SettingRow[] = Array.isArray(data.settings) ? data.settings : [];
-        setStats(data.stats || { totalUsers: 0, totalWishes: 0, activeCoupons: 0 });
-        setWishesByTemplate(data.wishesByTemplate || {});
+      .then((res) => {
+        if (!active || !res) return;
+        const rows: SettingRow[] = Array.isArray(res.ovData.settings) ? res.ovData.settings : [];
+        setStats(res.ovData.stats || { totalUsers: 0, totalWishes: 0, activeCoupons: 0 });
+        setWishesByTemplate(res.ovData.wishesByTemplate || {});
         setDrafts(buildDrafts(rows));
         setOverriddenSlugs(new Set(rows.map((r) => r.slug)));
+        if (res.ordData?.ok) {
+          setOrders(Array.isArray(res.ordData.orders) ? res.ordData.orders : []);
+          if (res.ordData.summary) setOrderSummary(res.ordData.summary);
+          setOrdersLoaded(true);
+        }
         setState('ready');
       })
       .catch((err) => {
@@ -164,13 +238,22 @@ export default function AdminPage() {
   useEffect(() => {
     if (state !== 'ready') return;
     if (tab === 'wishes' && !wishesLoaded) {
-      fetch('/api/admin/wishes?limit=60', { credentials: 'include' })
+      fetch('/api/admin/wishes?limit=100', { credentials: 'include' })
         .then((res) => res.json())
         .then((data) => {
           if (data?.ok) setWishes(Array.isArray(data.wishes) ? data.wishes : []);
           setWishesLoaded(true);
         })
         .catch(() => setError('Could not load wishes.'));
+    }
+    if (tab === 'users' && !usersLoaded) {
+      fetch('/api/admin/users', { credentials: 'include' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.ok) setUsers(Array.isArray(data.users) ? data.users : []);
+          setUsersLoaded(true);
+        })
+        .catch(() => setError('Could not load users.'));
     }
     if (tab === 'coupons' && !couponsLoaded) {
       fetch('/api/admin/coupons', { credentials: 'include' })
@@ -181,7 +264,41 @@ export default function AdminPage() {
         })
         .catch(() => setError('Could not load coupons.'));
     }
-  }, [state, tab, wishesLoaded, couponsLoaded]);
+  }, [state, tab, wishesLoaded, usersLoaded, couponsLoaded]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+      if (!q) return true;
+      return [
+        o.ownerEmail,
+        o.templateSlug,
+        o.couponCode || '',
+        o.razorpayOrderId,
+        o.razorpayPaymentId || '',
+        o.wishSlug || '',
+      ].some((val) => val.toLowerCase().includes(q));
+    });
+  }, [orders, orderStatusFilter, orderSearch]);
+
+  const filteredWishes = useMemo(() => {
+    const q = wishSearch.trim().toLowerCase();
+    if (!q) return wishes;
+    return wishes.filter((w) =>
+      [w.title, w.slug, w.templateSlug, w.recipientName, w.senderName].some((val) =>
+        (val || '').toLowerCase().includes(q)
+      )
+    );
+  }, [wishes, wishSearch]);
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((u) =>
+      [u.name, u.email, u.authProvider].some((val) => (val || '').toLowerCase().includes(q))
+    );
+  }, [users, userSearch]);
 
   const updateDraft = (slug: string, patch: Partial<TemplateDraft>) => {
     setDrafts((prev) => ({
@@ -398,20 +515,38 @@ export default function AdminPage() {
         </div>
 
         {/* Overview Stats */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5">
+            <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+              <IndianRupee className="h-4 w-4 text-emerald-600" />
+              Total Revenue
+            </div>
+            <p className="mt-2 tabular-nums text-3xl font-semibold">
+              {formatINR(orderSummary.totalRevenueINR)}
+            </p>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Today: {formatINR(orderSummary.todayRevenueINR)} ({orderSummary.todayCount} paid)
+            </p>
+          </div>
+          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5">
+            <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+              <Receipt className="h-4 w-4 text-[var(--color-accent)]" />
+              Paid Orders
+            </div>
+            <p className="mt-2 tabular-nums text-3xl font-semibold">{orderSummary.paidCount}</p>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              {orderSummary.pendingCount} pending · {orderSummary.failedCount} failed
+            </p>
+          </div>
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5">
             <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
               <Users className="h-4 w-4 text-[var(--color-accent)]" />
               Total Users
             </div>
             <p className="mt-2 tabular-nums text-3xl font-semibold">{stats.totalUsers}</p>
-          </div>
-          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5">
-            <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
-              <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
-              Wishes Created
-            </div>
-            <p className="mt-2 tabular-nums text-3xl font-semibold">{stats.totalWishes}</p>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              {stats.totalWishes} wishes created
+            </p>
           </div>
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5">
             <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
@@ -419,14 +554,19 @@ export default function AdminPage() {
               Active Coupons
             </div>
             <p className="mt-2 tabular-nums text-3xl font-semibold">{stats.activeCoupons}</p>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              {formatINR(orderSummary.totalDiscountINR)} discounts given
+            </p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="mt-8 inline-flex rounded-lg border border-[var(--color-line)] bg-[var(--color-paper)] p-1">
+        <div className="mt-8 flex flex-wrap gap-1 rounded-lg border border-[var(--color-line)] bg-[var(--color-paper)] p-1 w-fit">
           {[
+            { id: 'orders' as AdminTab, label: 'Orders & Revenue', icon: Receipt },
             { id: 'templates' as AdminTab, label: 'Templates & Pricing', icon: LayoutGrid },
             { id: 'wishes' as AdminTab, label: 'Wishes', icon: Sparkles },
+            { id: 'users' as AdminTab, label: 'Users', icon: Users },
             { id: 'coupons' as AdminTab, label: 'Coupons', icon: Tag },
           ].map(({ id, label, icon: Icon }) => (
             <button
@@ -449,6 +589,124 @@ export default function AdminPage() {
           <p className="mt-5 rounded-md bg-[var(--color-blush)] px-4 py-3 text-sm text-[var(--color-accent)]">
             {error}
           </p>
+        )}
+
+        {/* TAB 0: ORDERS & REVENUE */}
+        {tab === 'orders' && (
+          <div className="mt-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {(['all', 'paid', 'pending', 'failed'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setOrderStatusFilter(st)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize cursor-pointer ${
+                      orderStatusFilter === st
+                        ? 'bg-[var(--color-ink)] text-white'
+                        : 'border border-[var(--color-line)] bg-[var(--color-paper)] text-[var(--color-muted)]'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted)]" />
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search email, order ID, coupon..."
+                  className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] py-2 pl-9 pr-3 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)]">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="border-b border-[var(--color-line)] text-xs text-[var(--color-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Buyer / Template</th>
+                    <th className="px-4 py-3 font-medium">Order ID</th>
+                    <th className="px-4 py-3 font-medium">Amount</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium">Date</th>
+                    <th className="px-4 py-3 font-medium text-right">Wish</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-line)]">
+                  {filteredOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-[var(--color-muted)]">
+                        {ordersLoaded ? 'No matching orders.' : 'Loading orders...'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredOrders.map((o) => (
+                      <tr key={o.id}>
+                        <td className="px-4 py-3">
+                          <p className="text-xs font-medium">{o.ownerEmail}</p>
+                          <p className="text-[11px] text-[var(--color-muted)]">{o.templateSlug}</p>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-[var(--color-muted)]">
+                          <p>{o.razorpayOrderId}</p>
+                          {o.razorpayPaymentId && (
+                            <p className="text-emerald-700">{o.razorpayPaymentId}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums">
+                          <p className="text-sm font-semibold">{formatINR(o.amountINR)}</p>
+                          {o.couponCode && (
+                            <p className="text-[11px] text-emerald-700">
+                              {o.couponCode} (-{formatINR(o.discountINR)})
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
+                              o.status === 'paid'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : o.status === 'failed'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {o.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[var(--color-muted)]">
+                          {o.createdAt
+                            ? new Date(o.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '-'}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {o.wishSlug ? (
+                            <a
+                              href={`/wish/${o.wishSlug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-md border border-[var(--color-line)] px-2.5 py-1 text-xs hover:bg-[var(--color-surface)]"
+                            >
+                              Open
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span className="text-xs text-[var(--color-muted)]">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {/* TAB 1: TEMPLATES & PRICING */}
@@ -573,93 +831,172 @@ export default function AdminPage() {
 
         {/* TAB 2: WISHES */}
         {tab === 'wishes' && (
-          <div className="mt-6 overflow-x-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)]">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-[var(--color-line)] text-xs text-[var(--color-muted)]">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Wish</th>
-                  <th className="px-4 py-3 font-medium">Template</th>
-                  <th className="px-4 py-3 font-medium">For / From</th>
-                  <th className="px-4 py-3 font-medium">Created</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--color-line)]">
-                {wishes.length === 0 ? (
+          <div className="mt-6 space-y-4">
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted)]" />
+              <input
+                type="text"
+                value={wishSearch}
+                onChange={(e) => setWishSearch(e.target.value)}
+                placeholder="Search title, slug, name, template..."
+                className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] py-2 pl-9 pr-3 text-xs"
+              />
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)]">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="border-b border-[var(--color-line)] text-xs text-[var(--color-muted)]">
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-[var(--color-muted)]">
-                      {wishesLoaded ? 'No wishes yet.' : 'Loading wishes...'}
-                    </td>
+                    <th className="px-4 py-3 font-medium">Wish</th>
+                    <th className="px-4 py-3 font-medium">Template</th>
+                    <th className="px-4 py-3 font-medium">For / From</th>
+                    <th className="px-4 py-3 font-medium">Created</th>
+                    <th className="px-4 py-3 font-medium text-right">Actions</th>
                   </tr>
-                ) : (
-                  wishes.map((w) => (
-                    <tr key={w.id}>
-                      <td className="px-4 py-3">
-                        <p className="font-medium">{w.title}</p>
-                        <p className="font-mono text-[11px] text-[var(--color-muted)]">{w.slug}</p>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[var(--color-muted)]">
-                        {w.templateSlug}
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {w.recipientName} / {w.senderName}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[var(--color-muted)]">
-                        {w.createdAt
-                          ? new Date(w.createdAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : '-'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          <a
-                            href={w.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rounded-md border border-[var(--color-line)] p-1.5 text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                          {confirmWishId === w.id ? (
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => deleteWish(w.id)}
-                                className="rounded bg-rose-600 px-2 py-1 text-[11px] font-medium text-white cursor-pointer"
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmWishId(null)}
-                                className="rounded border border-[var(--color-line)] px-2 py-1 text-[11px] cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmWishId(w.id)}
-                              className="rounded-md p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-blush)] hover:text-[var(--color-accent)] cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-line)]">
+                  {filteredWishes.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-10 text-center text-[var(--color-muted)]">
+                        {wishesLoaded ? 'No matching wishes.' : 'Loading wishes...'}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    filteredWishes.map((w) => (
+                      <tr key={w.id}>
+                        <td className="px-4 py-3">
+                          <p className="font-medium">{w.title}</p>
+                          <p className="font-mono text-[11px] text-[var(--color-muted)]">{w.slug}</p>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[var(--color-muted)]">
+                          {w.templateSlug}
+                        </td>
+                        <td className="px-4 py-3 text-xs">
+                          {w.recipientName} / {w.senderName}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[var(--color-muted)]">
+                          {w.createdAt
+                            ? new Date(w.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '-'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <a
+                              href={w.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-md border border-[var(--color-line)] p-1.5 text-[var(--color-ink)] hover:bg-[var(--color-surface)]"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                            {confirmWishId === w.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => deleteWish(w.id)}
+                                  className="rounded bg-rose-600 px-2 py-1 text-[11px] font-medium text-white cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmWishId(null)}
+                                  className="rounded border border-[var(--color-line)] px-2 py-1 text-[11px] cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmWishId(w.id)}
+                                className="rounded-md p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-blush)] hover:text-[var(--color-accent)] cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
-        {/* TAB 3: COUPONS */}
+        {/* TAB 3: USERS */}
+        {tab === 'users' && (
+          <div className="mt-6 space-y-4">
+            <div className="relative w-full sm:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted)]" />
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search user name or email..."
+                className="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] py-2 pl-9 pr-3 text-xs"
+              />
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)]">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="border-b border-[var(--color-line)] text-xs text-[var(--color-muted)]">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">User</th>
+                    <th className="px-4 py-3 font-medium">Provider</th>
+                    <th className="px-4 py-3 font-medium">Wishes</th>
+                    <th className="px-4 py-3 font-medium">Paid Orders</th>
+                    <th className="px-4 py-3 font-medium">Spent</th>
+                    <th className="px-4 py-3 font-medium text-right">Joined</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-line)]">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-[var(--color-muted)]">
+                        {usersLoaded ? 'No matching users.' : 'Loading users...'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((u) => (
+                      <tr key={u.id}>
+                        <td className="px-4 py-3">
+                          <p className="font-medium">{u.name}</p>
+                          <p className="text-[11px] text-[var(--color-muted)]">{u.email}</p>
+                        </td>
+                        <td className="px-4 py-3 text-xs capitalize text-[var(--color-muted)]">
+                          {u.authProvider}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-xs">{u.wishCount}</td>
+                        <td className="px-4 py-3 tabular-nums text-xs">{u.paidOrders}</td>
+                        <td className="px-4 py-3 tabular-nums text-xs font-semibold">
+                          {formatINR(u.totalSpentINR)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-xs text-[var(--color-muted)]">
+                          {u.createdAt
+                            ? new Date(u.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '-'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: COUPONS */}
         {tab === 'coupons' && (
           <div className="mt-6 space-y-6">
             <form
