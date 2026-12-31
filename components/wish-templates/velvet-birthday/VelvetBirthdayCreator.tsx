@@ -292,7 +292,7 @@ export function VelvetBirthdayCreator() {
             </p>
           </div>
           <a
-            href="https://ishq-birthday-ananya.vercel.app/"
+            href="/demo/velvet-midnight-birthday"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--color-surface)]"
