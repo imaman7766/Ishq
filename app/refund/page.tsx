@@ -45,8 +45,8 @@ export default function RefundPolicyPage() {
         <h2>4. How to Request a Refund</h2>
         <p>
           Email us at{' '}
-          <a href="mailto:imamankr7766@gmail.com" className="text-[var(--color-accent)] underline">
-            imamankr7766@gmail.com
+          <a href="mailto:amankrhere@gmail.com" className="text-[var(--color-accent)] underline">
+            amankrhere@gmail.com
           </a>{' '}
           with your registered email address, wish title/slug (if created), and Razorpay Payment
           ID.
