@@ -11,6 +11,8 @@ declare global {
           initialize: (options: {
             client_id: string;
             callback: (response: { credential?: string }) => void;
+            ux_mode?: 'popup' | 'redirect';
+            use_fedcm_for_prompt?: boolean;
           }) => void;
           renderButton: (
             parent: HTMLElement,
@@ -103,18 +105,32 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
     [onAuthSuccess, onSuccessToast]
   );
 
+  const googleCallbackRef = useRef(handleGoogleCredential);
+  const gsiInitializedRef = useRef(false);
+
+  useEffect(() => {
+    googleCallbackRef.current = handleGoogleCredential;
+  }, [handleGoogleCredential]);
+
   useEffect(() => {
     if (pendingGoogleUser || !googleClientId || !googleButtonRef.current) return;
 
     const renderGoogleButton = () => {
       if (!window.google?.accounts?.id || !googleButtonRef.current) return;
+
+      if (!gsiInitializedRef.current) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          ux_mode: 'popup',
+          use_fedcm_for_prompt: true,
+          callback: (response) => {
+            void googleCallbackRef.current(response.credential);
+          },
+        });
+        gsiInitializedRef.current = true;
+      }
+
       googleButtonRef.current.innerHTML = '';
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: (response) => {
-          void handleGoogleCredential(response.credential);
-        },
-      });
       window.google.accounts.id.renderButton(googleButtonRef.current, {
         theme: 'outline',
         size: 'large',
@@ -141,7 +157,7 @@ export function LoginPage({ onBackHome, onAuthSuccess, onSuccessToast }: LoginPa
     script.defer = true;
     script.onload = renderGoogleButton;
     document.head.appendChild(script);
-  }, [googleClientId, handleGoogleCredential, pendingGoogleUser]);
+  }, [googleClientId, pendingGoogleUser]);
 
   const handleSetPassword = async (e: FormEvent) => {
     e.preventDefault();
