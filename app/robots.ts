@@ -9,5 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api/', '/wish/', '/dashboard', '/settings'],
       },
     ],
+    sitemap: 'https://ishq-chi-two.vercel.app/sitemap.xml',
   };
 }
