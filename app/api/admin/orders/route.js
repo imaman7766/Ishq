@@ -71,6 +71,20 @@ export async function GET(req) {
             totalDiscountINR: {
               $sum: { $cond: [{ $eq: ['$status', 'paid'] }, { $ifNull: ['$discountINR', 0] }, 0] },
             },
+            todayCount: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$status', 'paid'] },
+                      { $gte: [{ $ifNull: ['$paidAt', '$createdAt'] }, startOfTodayIST] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
             todayRevenueINR: {
               $sum: {
                 $cond: [
@@ -90,25 +104,29 @@ export async function GET(req) {
       ]),
     ]);
 
-    const summary = summaryRows[0] || {
+    const agg = summaryRows[0] || {
       paidCount: 0,
       pendingCount: 0,
       failedCount: 0,
       totalRevenueINR: 0,
       totalDiscountINR: 0,
+      todayCount: 0,
       todayRevenueINR: 0,
+    };
+
+    const summary = {
+      paidCount: agg.paidCount,
+      pendingCount: agg.pendingCount,
+      failedCount: agg.failedCount,
+      totalRevenueINR: agg.totalRevenueINR,
+      totalDiscountINR: agg.totalDiscountINR,
+      todayCount: agg.todayCount,
+      todayRevenueINR: agg.todayRevenueINR,
     };
 
     return NextResponse.json({
       ok: true,
-      stats: {
-        paidCount: summary.paidCount,
-        pendingCount: summary.pendingCount,
-        failedCount: summary.failedCount,
-        totalRevenueINR: summary.totalRevenueINR,
-        totalDiscountINR: summary.totalDiscountINR,
-        todayRevenueINR: summary.todayRevenueINR,
-      },
+      summary,
       orders: orders.map((o) => ({
         id: String(o._id),
         ownerEmail: o.ownerEmail || '',

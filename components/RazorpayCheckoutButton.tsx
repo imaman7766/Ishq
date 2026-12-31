@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 
@@ -46,36 +46,54 @@ export function RazorpayCheckoutButton({
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
+    basePriceINR: number;
     discountINR: number;
     finalAmountINR: number;
   } | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const originalINR = appliedCoupon?.basePriceINR ?? priceINR;
+  const discountINR = appliedCoupon?.discountINR ?? 0;
   const payableINR = appliedCoupon?.finalAmountINR ?? priceINR;
 
   const handleApplyCoupon = async () => {
     setCouponMsg(null);
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
-    const res = await fetch('/api/coupons/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ templateSlug, code }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.valid) {
-      setAppliedCoupon(null);
-      setCouponMsg(data.error || 'Invalid coupon.');
-      return;
+    setApplying(true);
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateSlug, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) {
+        setAppliedCoupon(null);
+        setCouponMsg(data.error || 'Invalid coupon code.');
+        return;
+      }
+      setAppliedCoupon({
+        code: data.code,
+        basePriceINR: Number(data.basePriceINR ?? priceINR),
+        discountINR: Number(data.discountINR ?? 0),
+        finalAmountINR: Number(data.finalAmountINR ?? priceINR),
+      });
+      setCouponMsg(`Coupon ${data.code} applied! You saved ₹${Number(data.discountINR ?? 0)}.`);
+    } catch {
+      setCouponMsg('Could not validate coupon right now.');
+    } finally {
+      setApplying(false);
     }
-    setAppliedCoupon({
-      code: data.code,
-      discountINR: data.discountINR,
-      finalAmountINR: data.finalAmountINR,
-    });
-    setCouponMsg(`Applied ${data.code} — saved ₹${data.discountINR}!`);
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponMsg(null);
   };
 
   const handlePay = async () => {
@@ -149,43 +167,73 @@ export function RazorpayCheckoutButton({
 
       rzp.open();
     } catch {
-      setError('Network error. Dobara try karo.');
       setBusy(false);
+      setError('Payment start nahi ho paya. Dobara try karo.');
     }
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-black/10 bg-white/80 p-4">
+    <div className="space-y-3 rounded-xl border border-black/10 bg-black/[0.02] p-4">
       <div className="flex gap-2">
         <input
           type="text"
           value={couponInput}
+          disabled={Boolean(appliedCoupon)}
           onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
           placeholder="Coupon code (optional)"
-          className="flex-1 rounded-lg border border-black/15 px-3 py-2 text-sm"
+          className="flex-1 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-neutral-900 disabled:bg-emerald-50 disabled:text-emerald-800"
         />
-        <button
-          type="button"
-          onClick={handleApplyCoupon}
-          className="rounded-lg border border-black/15 px-4 py-2 text-sm font-medium"
-        >
-          Apply
-        </button>
+        {appliedCoupon ? (
+          <button
+            type="button"
+            onClick={handleRemoveCoupon}
+            className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 cursor-pointer"
+          >
+            Remove
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={applying}
+            onClick={handleApplyCoupon}
+            className="rounded-lg border border-black/15 bg-white px-4 py-2 text-sm font-medium text-neutral-900 disabled:opacity-60 cursor-pointer"
+          >
+            {applying ? '...' : 'Apply'}
+          </button>
+        )}
       </div>
+
       {couponMsg && (
-        <p className={`text-xs ${appliedCoupon ? 'text-emerald-700' : 'text-red-600'}`}>
+        <p className={`text-xs font-medium ${appliedCoupon ? 'text-emerald-700' : 'text-red-600'}`}>
           {couponMsg}
         </p>
       )}
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-black/70">Total payable</span>
-        <span className="text-lg font-semibold">₹{payableINR}</span>
+
+      {/* Clear Price Breakdown */}
+      <div className="space-y-1.5 rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-sm text-neutral-800">
+        <div className="flex items-center justify-between">
+          <span className="text-neutral-500">Template price</span>
+          <span className={appliedCoupon ? 'text-neutral-400 line-through tabular-nums' : 'font-medium tabular-nums'}>
+            ₹{originalINR}
+          </span>
+        </div>
+        {appliedCoupon && (
+          <div className="flex items-center justify-between text-emerald-700 font-medium">
+            <span>Coupon ({appliedCoupon.code})</span>
+            <span className="tabular-nums">−₹{discountINR}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between border-t border-black/10 pt-1.5">
+          <span className="font-medium text-neutral-900">Total payable</span>
+          <span className="text-lg font-bold text-neutral-900 tabular-nums">₹{payableINR}</span>
+        </div>
       </div>
+
       <button
         type="button"
         disabled={busy}
         onClick={handlePay}
-        className="w-full rounded-lg bg-[#9E2A4B] px-5 py-3 text-sm font-medium text-white disabled:opacity-60"
+        className="w-full rounded-lg bg-[#9E2A4B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#84213e] disabled:opacity-60 cursor-pointer"
       >
         {busy ? 'Opening Razorpay...' : `Pay ₹${payableINR} & Get Link`}
       </button>
