@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import {VelvetBirthdayTemplate} from "../../../components/wish-templates/velvet-birthday/VelvetBirthdayTemplate";
 import { LanternProposalTemplate } from '../../../components/wish-templates/lantern-proposal/LanternProposalTemplate';
+import { MidnightNewYearTemplate } from '../../../components/wish-templates/midnight-new-year/MidnightNewYearTemplate';
+
 const BALLOON_COLORS = [
   "#fb7185",
   "#f472b6",
@@ -286,7 +288,10 @@ function WishViewerContent() {
   }
   if (wish.templateSlug === 'lantern-proposal' && wish.customData) {
   return <LanternProposalTemplate initialConfig={wish.customData} />;
-}
+  }
+  if (wish.templateSlug === 'midnight-new-year' && wish.customData) {
+  return <MidnightNewYearTemplate initialConfig={wish.customData} />;
+  }
 
   const cfg = wish.config || {};
   const balloons =

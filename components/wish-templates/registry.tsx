@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { SignatureBirthdayTemplate } from './signature-birthday/SignatureBirthdayTemplate';
 import { VelvetBirthdayTemplate } from './velvet-birthday/VelvetBirthdayTemplate';
 import { LanternProposalTemplate } from './lantern-proposal/LanternProposalTemplate';
+import { MidnightNewYearTemplate } from './midnight-new-year/MidnightNewYearTemplate';
 
 const DEMO_SIGNATURE_WISH = {
   occasion: 'birthday',
@@ -55,7 +56,10 @@ export function DemoTemplateRenderer({
     content = <VelvetBirthdayTemplate isDemo={true} />;
   } else if (slug === 'lantern-proposal') {
     content = <LanternProposalTemplate isDemo={true} />;
+  } else if (slug === 'midnight-new-year') {
+  content = <MidnightNewYearTemplate isDemo={true} />;
   }
+  
 
   if (!content) return null;
 

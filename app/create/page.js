@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { VelvetBirthdayCreator } from "../../components/wish-templates/velvet-birthday/VelvetBirthdayCreator";
 import { LanternProposalCreator } from '../../components/wish-templates/lantern-proposal/LanternProposalCreator';
+import { MidnightNewYearCreator } from '../../components/wish-templates/midnight-new-year/MidnightNewYearCreator';
 import { RazorpayCheckoutButton } from "../../components/RazorpayCheckoutButton";
 
 const MAX_AUDIO_MB = 10;
@@ -1002,6 +1003,9 @@ function CreateWishRouter() {
   }
   if (templateSlug === "lantern-proposal") {
     return <LanternProposalCreator />;
+  }
+  if (templateSlug === "midnight-new-year") {
+    return <MidnightNewYearCreator />;
   }
 
   return <CreateWishPageContent />;

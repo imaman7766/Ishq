@@ -29,6 +29,7 @@ const ALLOWED_DEMO_SLUGS = new Set([
   'signature-birthday-wish',
   'velvet-midnight-birthday',
   'lantern-proposal',
+  'midnight-new-year',
 ]);
 
 export default async function DemoPage({
