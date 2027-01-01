@@ -2,6 +2,7 @@
 
 import { ChevronDown, FolderHeart, KeyRound, LogIn, LogOut, Menu, Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { AnnouncementBanner } from './AnnouncementBanner';
 import { useEffect, useRef, useState } from 'react';
 import { AppPage } from '../types/store';
 
@@ -87,7 +88,9 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
   const firstName = user?.name?.trim().split(' ')[0] || 'Account';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[var(--color-canvas)]/95 backdrop-blur-sm">
+    <>
+      <AnnouncementBanner />
+      <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[var(--color-canvas)]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-6">
         <button
           type="button"
@@ -280,5 +283,6 @@ export function Header({ currentPage, onNavigate }: HeaderProps) {
         </nav>
       )}
     </header>
+    </>
   );
 }

@@ -18,6 +18,8 @@ import {
   Users,
 } from 'lucide-react';
 import { Header } from '../../components/Header';
+import { AdminBannerCard } from '../../components/AdminBannerCard';
+import { HoldToConfirmButton } from '../../components/HoldToConfirmButton';
 import { GIFT_TEMPLATES } from '../../data/templates';
 import type { TemplateStatus } from '../../data/types';
 import type { AppPage } from '../../types/store';
@@ -934,13 +936,7 @@ export default function AdminPage() {
                             </a>
                             {confirmWishId === w.id ? (
                               <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => deleteWish(w.id)}
-                                  className="rounded bg-rose-600 px-2 py-1 text-[11px] font-medium text-white cursor-pointer"
-                                >
-                                  Confirm
-                                </button>
+                                <HoldToConfirmButton label="Hold to delete wish" onConfirm={() => deleteWish(w.id)} />
                                 <button
                                   type="button"
                                   onClick={() => setConfirmWishId(null)}
@@ -1038,6 +1034,7 @@ export default function AdminPage() {
         {/* TAB 4: COUPONS */}
         {tab === 'coupons' && (
           <div className="mt-6 space-y-6">
+            <AdminBannerCard />
             <form
               onSubmit={createCoupon}
               className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper)] p-5 grid gap-3 sm:grid-cols-6 items-end"
@@ -1136,13 +1133,7 @@ export default function AdminPage() {
                       </button>
                       {confirmCouponId === c.id ? (
                         <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => deleteCoupon(c)}
-                            className="rounded bg-rose-600 px-2 py-1 text-[11px] font-medium text-white cursor-pointer"
-                          >
-                            Confirm
-                          </button>
+                          <HoldToConfirmButton label="Hold to delete coupon" onConfirm={() => deleteCoupon(c)} />
                           <button
                             type="button"
                             onClick={() => setConfirmCouponId(null)}

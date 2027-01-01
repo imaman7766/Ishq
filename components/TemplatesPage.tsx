@@ -10,6 +10,7 @@ import {
   OccasionCategory,
 } from '../data/templates';
 import { TemplateCard } from './TemplateCard';
+import { TiltCard } from './TiltCard';
 import { SlidingPillTabs } from './SlidingPillTabs';
 
 interface TemplatesPageProps {
@@ -201,7 +202,7 @@ const filtered = useMemo(() => {
       {filtered.length > 0 ? (
         <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((template) => (
-            <TemplateCard
+            <TiltCard><TemplateCard
               key={template.id}
               template={template}
               currency={currency}
@@ -209,7 +210,7 @@ const filtered = useMemo(() => {
               onPreview={onPreview}
               onUseTemplate={onUseTemplate}
               onNotifyToggle={onNotifyToggle}
-            />
+            /></TiltCard>
           ))}
         </div>
       ) : (
