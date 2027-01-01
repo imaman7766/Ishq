@@ -103,3 +103,30 @@
     animation: none;
   }
 }
+/* === Ishq High-Craft Transitions === */
+@keyframes ishq-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes ishq-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ishq-progress-stripe {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+.ishq-shimmer {
+  background: linear-gradient(90deg, #efe7e1 25%, #f7f2ee 50%, #efe7e1 75%);
+  background-size: 200% 100%;
+  animation: ishq-shimmer 1.4s ease-in-out infinite;
+}
+.ishq-fade-in {
+  animation: ishq-fade-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ishq-btn-sheen {
+  animation: ishq-progress-stripe 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ishq-shimmer, .ishq-fade-in, .ishq-btn-sheen { animation: none !important; }
+}

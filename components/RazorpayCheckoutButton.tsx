@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useState } from 'react';
+import { Check, Loader2 } from 'lucide-react';
 
 declare global {
   interface Window {
@@ -23,6 +24,8 @@ function loadRazorpay(): Promise<boolean> {
     document.body.appendChild(s);
   });
 }
+
+type PayPhase = 'idle' | 'creating' | 'opening' | 'verifying' | 'done';
 
 interface Props {
   templateSlug: string;
@@ -52,12 +55,27 @@ export function RazorpayCheckoutButton({
   } | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<PayPhase>('idle');
   const [error, setError] = useState<string | null>(null);
 
+  const busy = phase !== 'idle';
   const originalINR = appliedCoupon?.basePriceINR ?? priceINR;
   const discountINR = appliedCoupon?.discountINR ?? 0;
   const payableINR = appliedCoupon?.finalAmountINR ?? priceINR;
+
+  const progressPct =
+    phase === 'creating' ? 35 : phase === 'opening' ? 60 : phase === 'verifying' ? 88 : phase === 'done' ? 100 : 0;
+
+  const buttonLabel =
+    phase === 'creating'
+      ? 'Preparing order...'
+      : phase === 'opening'
+      ? 'Waiting for payment...'
+      : phase === 'verifying'
+      ? 'Verifying & creating link...'
+      : phase === 'done'
+      ? 'Payment verified!'
+      : `Pay ₹${payableINR} & Get Link`;
 
   const handleApplyCoupon = async () => {
     setCouponMsg(null);
@@ -99,13 +117,13 @@ export function RazorpayCheckoutButton({
   const handlePay = async () => {
     setError(null);
     if (onBeforePay && !onBeforePay()) return;
-    setBusy(true);
+    setPhase('creating');
 
     try {
       const ok = await loadRazorpay();
       if (!ok || !window.Razorpay) {
         setError('Razorpay Checkout load nahi ho paya.');
-        setBusy(false);
+        setPhase('idle');
         return;
       }
 
@@ -120,10 +138,11 @@ export function RazorpayCheckoutButton({
       const orderData = await orderRes.json().catch(() => ({}));
       if (!orderRes.ok || !orderData.razorpayOrderId) {
         setError(orderData.error || 'Order create failed.');
-        setBusy(false);
+        setPhase('idle');
         return;
       }
 
+      setPhase('opening');
       const rzp = new window.Razorpay({
         key: orderData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: orderData.amount,
@@ -135,7 +154,7 @@ export function RazorpayCheckoutButton({
         theme: { color: '#9E2A4B' },
         modal: {
           ondismiss: () => {
-            setBusy(false);
+            setPhase('idle');
             setError('Payment cancelled.');
           },
         },
@@ -144,6 +163,7 @@ export function RazorpayCheckoutButton({
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
+          setPhase('verifying');
           const vRes = await fetch('/api/payments/verify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -152,22 +172,22 @@ export function RazorpayCheckoutButton({
           const vData = await vRes.json().catch(() => ({}));
           if (!vRes.ok || !vData.verified) {
             setError(vData.error || 'Payment verification failed.');
-            setBusy(false);
+            setPhase('idle');
             return;
           }
+          setPhase('done');
           await onPaid(vData.orderId, vData.paymentId);
-          setBusy(false);
         },
       });
 
       rzp.on('payment.failed', (f) => {
-        setBusy(false);
+        setPhase('idle');
         setError(f.error?.description || 'Payment failed. Dobara try karo.');
       });
 
       rzp.open();
     } catch {
-      setBusy(false);
+      setPhase('idle');
       setError('Payment start nahi ho paya. Dobara try karo.');
     }
   };
@@ -178,7 +198,7 @@ export function RazorpayCheckoutButton({
         <input
           type="text"
           value={couponInput}
-          disabled={Boolean(appliedCoupon)}
+          disabled={Boolean(appliedCoupon) || busy}
           onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
           placeholder="Coupon code (optional)"
           className="flex-1 rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-neutral-900 disabled:bg-emerald-50 disabled:text-emerald-800"
@@ -186,15 +206,16 @@ export function RazorpayCheckoutButton({
         {appliedCoupon ? (
           <button
             type="button"
+            disabled={busy}
             onClick={handleRemoveCoupon}
-            className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 cursor-pointer"
+            className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 cursor-pointer"
           >
             Remove
           </button>
         ) : (
           <button
             type="button"
-            disabled={applying}
+            disabled={applying || busy}
             onClick={handleApplyCoupon}
             className="rounded-lg border border-black/15 bg-white px-4 py-2 text-sm font-medium text-neutral-900 disabled:opacity-60 cursor-pointer"
           >
@@ -204,12 +225,11 @@ export function RazorpayCheckoutButton({
       </div>
 
       {couponMsg && (
-        <p className={`text-xs font-medium ${appliedCoupon ? 'text-emerald-700' : 'text-red-600'}`}>
+        <p className={`ishq-fade-in text-xs font-medium ${appliedCoupon ? 'text-emerald-700' : 'text-red-600'}`}>
           {couponMsg}
         </p>
       )}
 
-      {/* Clear Price Breakdown */}
       <div className="space-y-1.5 rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-sm text-neutral-800">
         <div className="flex items-center justify-between">
           <span className="text-neutral-500">Template price</span>
@@ -218,7 +238,7 @@ export function RazorpayCheckoutButton({
           </span>
         </div>
         {appliedCoupon && (
-          <div className="flex items-center justify-between text-emerald-700 font-medium">
+          <div className="ishq-fade-in flex items-center justify-between text-emerald-700 font-medium">
             <span>Coupon ({appliedCoupon.code})</span>
             <span className="tabular-nums">−₹{discountINR}</span>
           </div>
@@ -229,15 +249,37 @@ export function RazorpayCheckoutButton({
         </div>
       </div>
 
+      {/* #6 Button-to-progress morph */}
       <button
         type="button"
         disabled={busy}
         onClick={handlePay}
-        className="w-full rounded-lg bg-[#9E2A4B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#84213e] disabled:opacity-60 cursor-pointer"
+        className={`relative w-full overflow-hidden rounded-lg px-5 py-3 text-sm font-semibold text-white transition-all duration-300 cursor-pointer disabled:cursor-default ${
+          phase === 'done'
+            ? 'bg-emerald-600'
+            : 'bg-[#9E2A4B] hover:bg-[#84213e] active:scale-[0.99]'
+        }`}
       >
-        {busy ? 'Opening Razorpay...' : `Pay ₹${payableINR} & Get Link`}
+        {busy && phase !== 'done' && (
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 bg-white/15 transition-all duration-500 ease-out"
+              style={{ width: `${progressPct}%` }}
+            />
+            <span
+              aria-hidden="true"
+              className="ishq-btn-sheen absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+            />
+          </>
+        )}
+        <span className="relative z-10 inline-flex items-center justify-center gap-2">
+          {phase === 'done' && <Check className="h-4 w-4" />}
+          {busy && phase !== 'done' && <Loader2 className="h-4 w-4 animate-spin" />}
+          <span>{buttonLabel}</span>
+        </span>
       </button>
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="ishq-fade-in text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
 }

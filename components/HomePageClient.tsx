@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "./Header";
+import { SlidingPillTabs } from "./SlidingPillTabs";
 import { LivePreviewModal } from "./LivePreviewModal";
 import { LiveSandbox } from "./LiveSandbox";
 import { TemplateCard } from "./TemplateCard";
@@ -287,20 +288,13 @@ export function HomePageClient({ initialOverrides }: { initialOverrides?: Record
                   </div>
 
                   <div className="mt-4 flex items-center gap-2 border-t border-white/20 pt-3">
-                    {heroItems.map((item, idx) => (
-                      <button
-                        key={item.template.id}
-                        type="button"
-                        onClick={() => setHeroIdx(idx)}
-                        className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                          idx === safeHeroIdx
-                            ? "bg-white text-[#171316]"
-                            : "text-white/80 hover:bg-white/15 hover:text-white"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
+                    <SlidingPillTabs
+                      variant="hero"
+                      ariaLabel="Featured templates"
+                      items={heroItems.map((item, idx) => ({ id: String(idx), label: item.label }))}
+                      activeId={String(safeHeroIdx)}
+                      onChange={(id) => setHeroIdx(Number(id))}
+                    />
                   </div>
                 </div>
               </div>

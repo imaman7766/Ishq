@@ -10,6 +10,7 @@ import {
   OccasionCategory,
 } from '../data/templates';
 import { TemplateCard } from './TemplateCard';
+import { SlidingPillTabs } from './SlidingPillTabs';
 
 interface TemplatesPageProps {
   currency: CurrencyCode;
@@ -133,30 +134,14 @@ const filtered = useMemo(() => {
 
       <div className="mt-8 space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            className="flex items-center gap-1 overflow-x-auto rounded-lg bg-[var(--color-surface)] p-1"
-            role="tablist"
-            aria-label="Filter templates by occasion"
-          >
-            {OCCASION_CATEGORIES.map((cat) => {
-              const active = cat === category;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setCategory(cat)}
-                  className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--color-paper)] text-[var(--color-ink)] shadow-sm'
-                      : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+          <div className="max-w-full overflow-x-auto">
+            <SlidingPillTabs
+              variant="light"
+              ariaLabel="Template categories"
+              items={OCCASION_CATEGORIES.map((cat) => ({ id: cat, label: cat }))}
+              activeId={category}
+              onChange={(cat) => setCategory(cat)}
+            />
           </div>
 
           <div className="relative w-full lg:w-64 shrink-0">
