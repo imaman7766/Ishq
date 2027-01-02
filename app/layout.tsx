@@ -2,6 +2,7 @@ import { Playfair_Display, DM_Sans } from 'next/font/google';
 import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { TouchFeedback } from "../components/TouchFeedback";
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -52,6 +53,7 @@ export default function RootLayout({
       className={`${fraunces.variable} ${plusJakarta.variable} ${ibmMono.variable} ${playfair.variable} ${dmSans.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[var(--color-canvas)] text-[var(--color-ink)]">
+        <TouchFeedback />
         {children}
       </body>
     </html>
